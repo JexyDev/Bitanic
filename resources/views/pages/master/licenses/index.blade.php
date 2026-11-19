@@ -133,7 +133,7 @@
                 <select
                     name="status"
                     class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
-                    onchange="this.form.submit()"
+                    onchange="this.form.requestSubmit()"
                 >
                     <option value="">Semua Status Lisensi</option>
                     <option value="active" {{ $statusFilter === 'active' ? 'selected' : '' }}>Lisensi Aktif</option>
@@ -150,7 +150,7 @@
                         name="unentitled_only"
                         value="1"
                         {{ $unentitledOnly ? 'checked' : '' }}
-                        onchange="this.form.submit()"
+                        onchange="this.form.requestSubmit()"
                         class="rounded border-slate-300 text-[#0c3c26] focus:ring-[#0c3c26]"
                     >
                     <span>Tanpa Hak Aktif</span>

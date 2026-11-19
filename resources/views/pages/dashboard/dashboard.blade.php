@@ -50,7 +50,7 @@
                     <select
                         id="dashboard-school-filter"
                         name="school_id"
-                        onchange="this.form.submit()"
+                        onchange="this.form.requestSubmit()"
                         class="w-full sm:max-w-64 px-3 py-1.5 pr-8 rounded-lg bg-white border border-slate-200 text-sm text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     >
                         <option value="">Semua sekolah (Tampilan Makro)</option>

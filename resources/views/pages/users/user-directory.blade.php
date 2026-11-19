@@ -132,7 +132,7 @@
                     @if($currentRole)<input type="hidden" name="role" value="{{ $currentRole }}">@endif
                     @if($search !== '')<input type="hidden" name="q" value="{{ $search }}">@endif
                     <label for="school_id" class="text-xs text-slate-500 font-medium">Sekolah:</label>
-                    <select id="school_id" name="school_id" onchange="this.form.submit()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0c3c26]/20 focus:border-[#0c3c26] shadow-2xs">
+                    <select id="school_id" name="school_id" onchange="this.form.requestSubmit()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0c3c26]/20 focus:border-[#0c3c26] shadow-2xs">
                         <option value="">Semua Sekolah</option>
                         @foreach($schools as $school)
                             <option value="{{ $school->id }}" {{ (string) $selectedSchoolId === (string) $school->id ? 'selected' : '' }}>{{ $school->name }}</option>

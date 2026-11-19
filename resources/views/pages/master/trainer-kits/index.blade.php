@@ -182,7 +182,7 @@
                 <select
                     name="status"
                     class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
-                    onchange="this.form.submit()"
+                    onchange="this.form.requestSubmit()"
                 >
                     <option value="">Semua Status Lifecycle</option>
                     <option value="registered" {{ $status === 'registered' ? 'selected' : '' }}>Stok Pabrik (Registered)</option>
@@ -198,7 +198,7 @@
                 <select
                     name="warranty_status"
                     class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
-                    onchange="this.form.submit()"
+                    onchange="this.form.requestSubmit()"
                 >
                     <option value="">Semua Status Garansi</option>
                     <option value="active" {{ $warrantyStatus === 'active' ? 'selected' : '' }}>Garansi Aktif</option>
@@ -211,7 +211,7 @@
                 <select
                     name="school_id"
                     class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
-                    onchange="this.form.submit()"
+                    onchange="this.form.requestSubmit()"
                 >
                     <option value="">Semua Sekolah Pemilik</option>
                     @foreach($schools as $school)
@@ -226,7 +226,7 @@
                 <select
                     name="batch"
                     class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
-                    onchange="this.form.submit()"
+                    onchange="this.form.requestSubmit()"
                 >
                     <option value="">Semua Batch</option>
                     @foreach($batches as $b)

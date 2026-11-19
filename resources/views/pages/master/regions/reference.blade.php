@@ -162,7 +162,7 @@
                     <select
                         name="province_code"
                         class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
-                        onchange="this.form.submit()"
+                        onchange="this.form.requestSubmit()"
                     >
                         <option value="">Semua Provinsi</option>
                         @foreach($provinces as $prov)
