@@ -94,13 +94,26 @@ class SchoolMasterController extends Controller
             $query->where('regency_code', $regencyCode);
         }
 
+        // Compute summary metrics matching active filter scope
+        $summaryQuery = clone $query;
+        $filteredSchoolIds = (clone $query)->pluck('id');
+
+        $summary = [
+            'total_schools' => $summaryQuery->count(),
+            'active_schools' => (clone $query)->where('status', 'active')->count(),
+            'inactive_schools' => (clone $query)->where('status', 'inactive')->count(),
+            'total_users' => User::whereIn('school_id', $filteredSchoolIds)->count(),
+            'total_devices' => Device::whereIn('school_id', $filteredSchoolIds)->count(),
+            'npsn_verified' => (clone $query)->whereNotNull('npsn')->where('npsn', '!=', '')->count(),
+        ];
+
         $schools = $query->orderBy('name')->paginate(15)->withQueryString();
         $provinces = Province::orderBy('name')->get();
         $regencies = ! empty($provinceCode)
             ? Regency::where('province_code', $provinceCode)->orderBy('name')->get()
             : collect();
 
-        return view('pages.master.schools.index', compact('schools', 'search', 'status', 'provinceCode', 'regencyCode', 'provinces', 'regencies'));
+        return view('pages.master.schools.index', compact('schools', 'search', 'status', 'provinceCode', 'regencyCode', 'provinces', 'regencies', 'summary'));
     }
 
     /**
