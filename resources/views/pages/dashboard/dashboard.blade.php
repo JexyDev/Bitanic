@@ -218,7 +218,7 @@
             </div>
 
             <div class="relative z-10 space-y-4">
-                <div class="flex items-center gap-2">
+                <div class="hidden flex items-center gap-2">
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                         <i data-lucide="shield" class="w-3.5 h-3.5"></i>
                         Superuser Platform HQ
@@ -235,7 +235,7 @@
                     </p>
                 </div>
 
-                <div class="pt-2 flex flex-wrap items-center gap-2 text-xs">
+                <div class="hidden pt-2 flex flex-wrap items-center gap-2 text-xs">
                     <a
                         href="{{ route('master.schools.index') }}"
                         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors font-medium"
