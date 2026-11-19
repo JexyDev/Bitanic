@@ -601,8 +601,8 @@
             @if(Auth::check())
                 <button
                     type="button"
-                    @click="showLogoutModal = true"
-                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0"
+                    @click.stop="showLogoutModal = true"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0 cursor-pointer"
                     title="Keluar"
                     aria-label="Keluar dari Bitanic"
                 >
@@ -632,8 +632,8 @@
             @if(Auth::check())
                 <button
                     type="button"
-                    @click="showLogoutModal = true"
-                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                    @click.stop="showLogoutModal = true"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                     title="Keluar"
                     aria-label="Keluar dari Bitanic"
                 >
@@ -662,6 +662,7 @@
         role="dialog"
         aria-modal="true"
         aria-labelledby="logout-modal-title"
+        @click.self="showLogoutModal = false"
         x-transition:enter="transition ease-out duration-200"
         x-transition:enter-start="opacity-0"
         x-transition:enter-end="opacity-100"
