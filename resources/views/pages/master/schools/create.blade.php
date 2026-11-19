@@ -53,8 +53,13 @@
             latitude: config.latitude || '',
             longitude: config.longitude || '',
             regencies: config.regencies || [],
-            districts: config.districts || [],
+            slug: config.slug || '',
+            slugManuallyEdited: Boolean(config.slug && config.slug.trim() !== ''),
             searchQuery: '',
+            locationSuggestions: [],
+            showSuggestions: false,
+            selectedSuggestionIndex: -1,
+            noLocationFound: false,
             step1Error: '',
             loadingRegencies: false,
             loadingDistricts: false,
@@ -63,6 +68,33 @@
             detectedRegionText: '',
             map: null,
             marker: null,
+
+            generateSlug(text) {
+                if (!text) return '';
+                return text
+                    .toString()
+                    .toLowerCase()
+                    .trim()
+                    .replace(/&/g, '-dan-')
+                    .replace(/[^a-z0-9\s-]/g, '')
+                    .replace(/[\s-]+/g, '-')
+                    .replace(/^-+|-+$/g, '');
+            },
+
+            onSchoolNameInput() {
+                if (!this.slugManuallyEdited) {
+                    this.slug = this.generateSlug(this.schoolName);
+                }
+            },
+
+            onSlugInput() {
+                this.slugManuallyEdited = Boolean(this.slug && this.slug.trim() !== '');
+            },
+
+            resetSlugToAuto() {
+                this.slugManuallyEdited = false;
+                this.slug = this.generateSlug(this.schoolName);
+            },
 
             isStep1Finished() {
                 return (this.currentStep > 1) || (Boolean(this.schoolName && this.schoolName.trim() !== '') && this.currentStep !== 1);
@@ -107,6 +139,11 @@
                 }
                 this.step1Error = '';
                 this.setStep(2);
+
+                if (!this.latitude && !this.longitude && (!this.searchQuery || this.searchQuery.trim() === '')) {
+                    this.searchQuery = this.schoolName;
+                    this.fetchLocationSuggestions(this.schoolName);
+                }
             },
 
             goToStep3() {
@@ -223,27 +260,81 @@
                 }
             },
 
-            async searchMapLocation(query) {
-                if (!query || query.trim().length < 2) return;
+            async fetchLocationSuggestions(query) {
+                if (!query || query.trim().length < 2) {
+                    this.locationSuggestions = [];
+                    this.showSuggestions = false;
+                    this.noLocationFound = false;
+                    return;
+                }
+
                 this.searchingLocation = true;
+                this.noLocationFound = false;
+
                 try {
-                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=id&limit=1`);
+                    const res = await fetch(`/api/regions/search-locations?q=${encodeURIComponent(query)}`);
                     const json = await res.json();
-                    if (json && json.length > 0) {
-                        const place = json[0];
-                        const lat = Number(place.lat).toFixed(7);
-                        const lng = Number(place.lon).toFixed(7);
-                        this.latitude = lat;
-                        this.longitude = lng;
-                        this.placeMarker(lat, lng, true);
-                        this.detectRegionAndFill(lat, lng);
-                    } else {
-                        alert('Lokasi tidak ditemukan. Coba ketik nama kota/kecamatan/jalan yang lebih spesifik.');
+                    if (json.success && Array.isArray(json.data)) {
+                        this.locationSuggestions = json.data;
+                        this.showSuggestions = this.locationSuggestions.length > 0;
+                        this.noLocationFound = this.locationSuggestions.length === 0;
+                        this.selectedSuggestionIndex = -1;
                     }
                 } catch (e) {
-                    console.error('Map search error:', e);
+                    console.error('Location search error:', e);
                 } finally {
                     this.searchingLocation = false;
+                }
+            },
+
+            selectLocation(item) {
+                if (!item) return;
+                this.searchQuery = item.name;
+                this.showSuggestions = false;
+                this.noLocationFound = false;
+                this.locationSuggestions = [];
+
+                const lat = Number(item.lat).toFixed(7);
+                const lng = Number(item.lng).toFixed(7);
+                this.latitude = lat;
+                this.longitude = lng;
+
+                this.placeMarker(lat, lng, true);
+                this.detectRegionAndFill(lat, lng);
+            },
+
+            clearLocationSearch() {
+                this.searchQuery = '';
+                this.locationSuggestions = [];
+                this.showSuggestions = false;
+                this.noLocationFound = false;
+                this.selectedSuggestionIndex = -1;
+            },
+
+            onSearchKeyDown(e) {
+                if (!this.showSuggestions || this.locationSuggestions.length === 0) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.fetchLocationSuggestions(this.searchQuery);
+                    }
+                    return;
+                }
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    this.selectedSuggestionIndex = (this.selectedSuggestionIndex + 1) % this.locationSuggestions.length;
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    this.selectedSuggestionIndex = (this.selectedSuggestionIndex - 1 + this.locationSuggestions.length) % this.locationSuggestions.length;
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (this.selectedSuggestionIndex >= 0 && this.selectedSuggestionIndex < this.locationSuggestions.length) {
+                        this.selectLocation(this.locationSuggestions[this.selectedSuggestionIndex]);
+                    } else if (this.locationSuggestions.length > 0) {
+                        this.selectLocation(this.locationSuggestions[0]);
+                    }
+                } else if (e.key === 'Escape') {
+                    this.showSuggestions = false;
                 }
             },
 
@@ -386,6 +477,7 @@
             address: '{{ addslashes(old('address', '')) }}',
             latitude: '{{ old('latitude', '') }}',
             longitude: '{{ old('longitude', '') }}',
+            slug: '{{ addslashes(old('slug', '')) }}',
             regencies: [],
             districts: []
         })"
@@ -521,6 +613,7 @@
                                 id="name"
                                 name="name"
                                 x-model="schoolName"
+                                @input="onSchoolNameInput()"
                                 required
                                 placeholder="Contoh: SMK Negeri 1 Cibadak"
                                 class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
@@ -571,17 +664,44 @@
                         </div>
 
                         <div>
-                            <label for="slug" class="block text-xs font-semibold text-slate-700 mb-1">
-                                Slug Tenant URL <span class="text-slate-400 font-normal">(Opsional - otomatis dibuat)</span>
-                            </label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="slug" class="block text-xs font-semibold text-slate-700">
+                                    Slug Tenant URL <span class="text-slate-400 font-normal">(Opsional - otomatis dibuat)</span>
+                                </label>
+                                <button
+                                    type="button"
+                                    x-show="slugManuallyEdited && schoolName"
+                                    x-cloak
+                                    @click="resetSlugToAuto()"
+                                    class="text-[11px] text-emerald-700 hover:text-emerald-800 hover:underline font-medium cursor-pointer"
+                                >
+                                    Sinkronkan ulang
+                                </button>
+                            </div>
                             <input
                                 type="text"
                                 id="slug"
                                 name="slug"
-                                value="{{ old('slug') }}"
+                                x-model="slug"
+                                @input="onSlugInput()"
                                 placeholder="Contoh: smkn-1-cibadak"
                                 class="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
                             >
+                            <div class="flex items-center justify-between text-[11px] mt-1">
+                                <span class="text-slate-400">
+                                    <template x-if="!slugManuallyEdited && slug">
+                                        <span class="text-emerald-600 font-medium">
+                                            Otomatis disinkronkan dari nama sekolah
+                                        </span>
+                                    </template>
+                                    <template x-if="slugManuallyEdited">
+                                        <span class="text-amber-600 flex items-center gap-1 font-medium">
+                                            <svg class="w-3 h-3 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                            <span>Kustomisasi manual aktif</span>
+                                        </span>
+                                    </template>
+                                </span>
+                            </div>
                         </div>
                     </div>
 
@@ -631,27 +751,99 @@
                         </button>
                     </div>
 
-                    {{-- Quick Search on Map --}}
-                    <div class="flex items-center gap-2">
-                        <div class="relative grow">
-                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    {{-- Smart Live Search on Map with Top 3 Suggestions --}}
+                    <div class="relative" @click.outside="showSuggestions = false">
+                        <div class="relative flex items-center">
+                            <i data-lucide="search" x-show="!searchingLocation" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <svg x-show="searchingLocation" x-cloak class="w-4 h-4 text-emerald-600 animate-spin absolute left-3 top-1/2 -translate-y-1/2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
                             <input
                                 type="text"
                                 x-model="searchQuery"
-                                @keydown.enter.prevent="searchMapLocation(searchQuery)"
-                                placeholder="Ketik nama kota, kecamatan, atau jalan (contoh: Cibadak Sukabumi)..."
-                                class="w-full text-xs pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
+                                @input.debounce.300ms="fetchLocationSuggestions(searchQuery)"
+                                @focus="if (locationSuggestions.length > 0) showSuggestions = true"
+                                @keydown="onSearchKeyDown($event)"
+                                placeholder="Ketik nama sekolah, jalan, kecamatan, atau kota (contoh: SMKN 1 Cibadak, Sukabumi)..."
+                                class="w-full text-xs pl-9 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
                             >
+                            <button
+                                type="button"
+                                x-show="searchQuery && searchQuery.length > 0"
+                                x-cloak
+                                @click="clearLocationSearch()"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
+                                title="Bersihkan pencarian"
+                            >
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
                         </div>
-                        <button
-                            type="button"
-                            @click="searchMapLocation(searchQuery)"
-                            :disabled="searchingLocation || !searchQuery"
-                            class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition-colors disabled:opacity-50 shrink-0 inline-flex items-center gap-1.5"
+
+                        {{-- Floating Top 3 Suggestions Dropdown --}}
+                        <div
+                            x-show="showSuggestions && locationSuggestions.length > 0"
+                            x-cloak
+                            x-transition:enter="transition ease-out duration-100"
+                            x-transition:enter-start="opacity-0 translate-y-1"
+                            x-transition:enter-end="opacity-100 translate-y-0"
+                            class="absolute z-30 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden divide-y divide-slate-100 text-xs"
                         >
-                            <i data-lucide="crosshair" class="w-3.5 h-3.5" :class="{ 'animate-spin': searchingLocation }"></i>
-                            <span x-text="searchingLocation ? 'Mencari...' : 'Cari di Peta'"></span>
-                        </button>
+                            <div class="px-3.5 py-1.5 bg-slate-50 border-b border-slate-100 text-[10px] font-semibold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                                <span>Rekomendasi Teratas (Maks. 3)</span>
+                                <span class="font-normal text-slate-400 lowercase">Pilih atau tekan Enter</span>
+                            </div>
+
+                            <template x-for="(item, index) in locationSuggestions" :key="item.place_id || index">
+                                <button
+                                    type="button"
+                                    @click="selectLocation(item)"
+                                    @mouseenter="selectedSuggestionIndex = index"
+                                    class="w-full p-3 text-left transition-colors flex items-start justify-between gap-3 group cursor-pointer"
+                                    :class="selectedSuggestionIndex === index ? 'bg-emerald-50/70 text-[#0c3c26]' : 'hover:bg-slate-50 text-slate-800'"
+                                >
+                                    <div class="flex items-start gap-2.5 min-w-0">
+                                        <div
+                                            class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+                                            :class="item.category === 'school' ? 'bg-emerald-100 text-emerald-800' : (item.category === 'administrative' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600')"
+                                        >
+                                            <template x-if="item.category === 'school'">
+                                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                                            </template>
+                                            <template x-if="item.category === 'administrative'">
+                                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+                                            </template>
+                                            <template x-if="item.category !== 'school' && item.category !== 'administrative'">
+                                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 7.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>
+                                            </template>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <div class="font-bold text-slate-900 truncate" x-text="item.name"></div>
+                                            <div class="text-[11px] text-slate-500 truncate mt-0.5" x-text="item.hierarchy"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="shrink-0 flex items-center gap-1.5 self-center">
+                                        <span
+                                            class="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                                            :class="item.category === 'school' ? 'bg-emerald-100 text-emerald-800' : (item.category === 'administrative' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-600')"
+                                            x-text="item.category_label"
+                                        ></span>
+                                        <svg class="w-4 h-4 text-slate-400 group-hover:text-emerald-700 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                                    </div>
+                                </button>
+                            </template>
+                        </div>
+
+                        {{-- No Location Found Hint --}}
+                        <div
+                            x-show="noLocationFound && !searchingLocation && searchQuery && searchQuery.length >= 2"
+                            x-cloak
+                            class="absolute z-30 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-lg p-3 text-center text-xs text-slate-500"
+                        >
+                            <p class="font-medium text-slate-700">Lokasi tidak ditemukan dalam pencarian otomatis</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Coba ketik nama yang lebih umum seperti nama kecamatan atau kota, atau klik langsung pada peta di bawah.</p>
+                        </div>
                     </div>
 
                     {{-- Geocode Loading Indicator --}}
