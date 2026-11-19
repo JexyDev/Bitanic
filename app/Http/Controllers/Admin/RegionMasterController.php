@@ -44,10 +44,14 @@ class RegionMasterController extends Controller
                 }
 
                 if (! empty($search)) {
-                    $query->where(function ($q) use ($search) {
-                        $q->where('name', 'like', "%{$search}%")
-                            ->orWhere('code', 'like', "%{$search}%");
-                    });
+                    $tokens = array_filter(preg_split('/\s+/', trim($search)));
+                    foreach ($tokens as $token) {
+                        $like = '%'.mb_strtolower($token, 'UTF-8').'%';
+                        $query->where(function ($q) use ($like) {
+                            $q->whereRaw('LOWER(name) LIKE ?', [$like])
+                                ->orWhereRaw('LOWER(code) LIKE ?', [$like]);
+                        });
+                    }
                 }
 
                 $items = $query->orderBy('name')->paginate(20)->withQueryString();
@@ -63,10 +67,14 @@ class RegionMasterController extends Controller
                 }
 
                 if (! empty($search)) {
-                    $query->where(function ($q) use ($search) {
-                        $q->where('name', 'like', "%{$search}%")
-                            ->orWhere('code', 'like', "%{$search}%");
-                    });
+                    $tokens = array_filter(preg_split('/\s+/', trim($search)));
+                    foreach ($tokens as $token) {
+                        $like = '%'.mb_strtolower($token, 'UTF-8').'%';
+                        $query->where(function ($q) use ($like) {
+                            $q->whereRaw('LOWER(name) LIKE ?', [$like])
+                                ->orWhereRaw('LOWER(code) LIKE ?', [$like]);
+                        });
+                    }
                 }
 
                 $items = $query->orderBy('name')->paginate(20)->withQueryString();
@@ -75,10 +83,14 @@ class RegionMasterController extends Controller
                 $query = Province::withCount(['regencies', 'schools']);
 
                 if (! empty($search)) {
-                    $query->where(function ($q) use ($search) {
-                        $q->where('name', 'like', "%{$search}%")
-                            ->orWhere('code', 'like', "%{$search}%");
-                    });
+                    $tokens = array_filter(preg_split('/\s+/', trim($search)));
+                    foreach ($tokens as $token) {
+                        $like = '%'.mb_strtolower($token, 'UTF-8').'%';
+                        $query->where(function ($q) use ($like) {
+                            $q->whereRaw('LOWER(name) LIKE ?', [$like])
+                                ->orWhereRaw('LOWER(code) LIKE ?', [$like]);
+                        });
+                    }
                 }
 
                 $items = $query->orderBy('name')->paginate(20)->withQueryString();

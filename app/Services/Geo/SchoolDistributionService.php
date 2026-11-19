@@ -173,16 +173,28 @@ class SchoolDistributionService
             $filteredSchools = $filteredSchools->where('district_code', $selectedDistrictCode);
         }
 
-        // 7. Apply search filter if specified
+        // 7. Apply smart search filter if specified
         if ($search !== null && trim($search) !== '') {
-            $lowerSearch = strtolower(trim($search));
-            $filteredSchools = $filteredSchools->filter(function ($item) use ($lowerSearch) {
-                return str_contains(strtolower($item['name']), $lowerSearch)
-                    || str_contains(strtolower($item['npsn'] ?? ''), $lowerSearch)
-                    || str_contains(strtolower($item['province_name']), $lowerSearch)
-                    || str_contains(strtolower($item['regency_name']), $lowerSearch)
-                    || str_contains(strtolower($item['district_name']), $lowerSearch)
-                    || str_contains(strtolower($item['license_number']), $lowerSearch);
+            $tokens = array_filter(preg_split('/\s+/', trim($search)));
+
+            $filteredSchools = $filteredSchools->filter(function ($item) use ($tokens) {
+                foreach ($tokens as $token) {
+                    $lowerToken = mb_strtolower($token, 'UTF-8');
+                    $matched = str_contains(mb_strtolower($item['name'] ?? '', 'UTF-8'), $lowerToken)
+                        || str_contains(mb_strtolower((string) ($item['npsn'] ?? ''), 'UTF-8'), $lowerToken)
+                        || str_contains(mb_strtolower((string) ($item['slug'] ?? ''), 'UTF-8'), $lowerToken)
+                        || str_contains(mb_strtolower((string) ($item['province_name'] ?? ''), 'UTF-8'), $lowerToken)
+                        || str_contains(mb_strtolower((string) ($item['regency_name'] ?? ''), 'UTF-8'), $lowerToken)
+                        || str_contains(mb_strtolower((string) ($item['district_name'] ?? ''), 'UTF-8'), $lowerToken)
+                        || str_contains(mb_strtolower((string) ($item['address'] ?? ''), 'UTF-8'), $lowerToken)
+                        || str_contains(mb_strtolower((string) ($item['license_number'] ?? ''), 'UTF-8'), $lowerToken);
+
+                    if (! $matched) {
+                        return false;
+                    }
+                }
+
+                return true;
             });
         }
 

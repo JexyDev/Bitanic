@@ -87,7 +87,7 @@
                     x-show="search && search.length > 0"
                     x-cloak
                     @click="search = ''; $nextTick(() => { $el.form.requestSubmit(); })"
-                    class="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
                     title="Bersihkan pencarian"
                 >
                     <i data-lucide="x" class="w-3.5 h-3.5"></i>

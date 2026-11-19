@@ -189,7 +189,24 @@
         </div>
 
         <!-- Search Bar -->
-        <form method="GET" action="{{ route('master.regions.index') }}" class="flex items-center gap-2">
+        <form
+            method="GET"
+            action="{{ route('master.regions.index') }}"
+            data-turbo-frame="regions_distribution_table"
+            data-turbo-action="advance"
+            class="flex items-center gap-2"
+            x-data="{
+                search: '{{ addslashes($distribution['filters']['search'] ?? '') }}',
+                isSearching: false,
+                init() {
+                    const frame = document.getElementById('regions_distribution_table');
+                    if (frame) {
+                        frame.addEventListener('turbo:before-fetch-request', () => { this.isSearching = true; });
+                        frame.addEventListener('turbo:frame-load', () => { this.isSearching = false; });
+                    }
+                }
+            }"
+        >
             <input type="hidden" name="status" value="{{ $distribution['filters']['status'] }}">
             @if(!empty($distribution['filters']['province_code']))
                 <input type="hidden" name="province_code" value="{{ $distribution['filters']['province_code'] }}">
@@ -201,23 +218,31 @@
                 <input type="hidden" name="district_code" value="{{ $distribution['filters']['district_code'] }}">
             @endif
             <div class="relative w-full md:w-64">
-                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <i data-lucide="search" x-show="!isSearching" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <svg x-show="isSearching" x-cloak class="w-3.5 h-3.5 text-emerald-600 animate-spin absolute left-3 top-1/2 -translate-y-1/2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
                 <input
                     type="text"
                     name="search"
+                    x-model="search"
+                    @input.debounce.250ms="$el.form.requestSubmit()"
                     value="{{ $distribution['filters']['search'] }}"
                     placeholder="Cari sekolah atau wilayah..."
-                    class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
+                    class="w-full pl-8 pr-8 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
                 >
+                <button
+                    type="button"
+                    x-show="search && search.length > 0"
+                    x-cloak
+                    @click="search = ''; $nextTick(() => { $el.form.requestSubmit(); })"
+                    class="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
+                    title="Bersihkan pencarian"
+                >
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
             </div>
-            @if(!empty($distribution['filters']['search']))
-                <a
-                    href="{{ route('master.regions.index', array_filter(['status' => $distribution['filters']['status'], 'province_code' => $distribution['filters']['province_code'], 'regency_code' => $distribution['filters']['regency_code'], 'district_code' => $distribution['filters']['district_code']])) }}"
-                    class="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
-                >
-                    Reset
-                </a>
-            @endif
         </form>
     </div>
 
@@ -460,7 +485,8 @@
         </div>
 
         <!-- School Directory Table (Right 7 cols) -->
-        <div class="lg:col-span-7 bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
+        <turbo-frame id="regions_distribution_table" target="_top" class="lg:col-span-7 block">
+        <div class="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
             <div class="p-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -582,6 +608,7 @@
                 </table>
             </div>
         </div>
+        </turbo-frame>
     </div>
 </div>
 
