@@ -40,6 +40,8 @@
 
 {{-- Real-Time System Clock (Outside Floating Sidebar - Desktop Only) --}}
 <div
+    id="bitanic-desktop-clock"
+    data-turbo-permanent
     x-data="{
         timeString: '',
         dateString: '',
@@ -136,6 +138,7 @@
 <!-- Floating Rounded Collapsible Sidebar -->
 <aside
     id="app-sidebar"
+    data-turbo-permanent
     :class="[
         sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
         sidebarCollapsed ? 'lg:w-20' : 'lg:w-64',

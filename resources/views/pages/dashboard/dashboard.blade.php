@@ -1484,9 +1484,11 @@
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+function initMacroDistributionMap() {
     const mapElement = document.getElementById('macro-distribution-map');
     if (!mapElement || typeof window.L === 'undefined') return;
+
+    if (mapElement._leaflet_id) return;
 
     const pins = @json($mapPins);
     if (!pins || pins.length === 0) return;
@@ -1654,6 +1656,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (typeof window.lucide !== 'undefined' && window.lucide.createIcons) {
         window.lucide.createIcons();
     }
-});
+}
+
+document.addEventListener('DOMContentLoaded', initMacroDistributionMap);
+document.addEventListener('turbo:load', initMacroDistributionMap);
 </script>
 @endpush
