@@ -365,8 +365,8 @@
                             this.selectedDistrict = data.district_code;
                         }
 
-                        // 4. Auto-fill Address if empty or update
-                        if (data.address && (!this.address || this.address.trim() === '')) {
+                        // 4. Auto-fill Address recommendation from selected map point
+                        if (data.address) {
                             this.address = data.address;
                         }
 
@@ -1005,18 +1005,24 @@
                         </div>
 
                         <div class="sm:col-span-3">
-                            <label for="address" class="block text-xs font-semibold text-slate-700 mb-1">
-                                Alamat Lengkap (Jalan, RT/RW, Dusun, Kelurahan/Desa)
-                            </label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="address" class="block text-xs font-semibold text-slate-700">
+                                    Alamat Lengkap
+                                </label>
+                                <span class="text-[11px] text-emerald-700 font-medium flex items-center gap-1" x-show="address" x-cloak>
+                                    <svg class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                    <span>Rekomendasi otomatis titik peta (dapat disunting manual)</span>
+                                </span>
+                            </div>
                             <textarea
                                 id="address"
                                 name="address"
                                 rows="3"
                                 x-model="address"
-                                placeholder="Contoh: Jl. Raya Sukabumi No. 12, RT 01/RW 04, Desa Nagrak"
+                                placeholder="Contoh: Jl. Arief Rahman Hakim No. 35, Kel. Cigadung, Kec. Subang, Kab. Subang, Jawa Barat 41213"
                                 class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
                             ></textarea>
-                            <p class="text-[11px] text-slate-400 mt-1">Detail alamat jalan yang akan dicetak pada surat/dokumen resmi sekolah.</p>
+                            <p class="text-[11px] text-slate-400 mt-1">Detail alamat lengkap sekolah yang dicetak pada dokumen resmi. Anda dapat menambahkan detail RT/RW atau nomor gedung jika diperlukan.</p>
                         </div>
                     </div>
 

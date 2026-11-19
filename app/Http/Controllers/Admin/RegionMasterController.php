@@ -464,21 +464,64 @@ class RegionMasterController extends Controller
                 }
             }
 
-            // Build clean formatted address suggestion
+            // Build clean formatted address suggestion (Indonesian standard format)
+            // Example: "Jl. Arief Rahman Hakim No. 35, Kel. Cigadung, Kec. Subang, Kab. Subang, Jawa Barat 41213"
             $addressParts = [];
+
+            // 1. Street & House Number
             if (! empty($addr['road'])) {
-                $addressParts[] = $addr['road'].(! empty($addr['house_number']) ? ' No. '.$addr['house_number'] : '');
+                $road = trim($addr['road']);
+                if (! preg_match('/^(jl\.|jalan|gg\.|gang|komplek|kompleks|blok)\b/i', $road)) {
+                    $road = 'Jl. '.$road;
+                }
+                if (! empty($addr['house_number'])) {
+                    $road .= ' No. '.trim($addr['house_number']);
+                }
+                $addressParts[] = $road;
             }
-            if (! empty($addr['village'])) {
-                $addressParts[] = 'Desa/Kel. '.$addr['village'];
-            } elseif (! empty($addr['suburb'])) {
-                $addressParts[] = $addr['suburb'];
+
+            // 2. Village / Urban Sub-district
+            $village = $addr['village'] ?? ($addr['suburb'] ?? ($addr['neighbourhood'] ?? null));
+            if (! empty($village)) {
+                $cleanVillage = trim($village);
+                if (! preg_match('/^(kel\.|kelurahan|desa|kampung|kp\.)\b/i', $cleanVillage)) {
+                    $cleanVillage = 'Kel. '.$cleanVillage;
+                }
+                $addressParts[] = $cleanVillage;
             }
+
+            // 3. District / Subdistrict (Kecamatan)
             if ($matchedDistrict) {
-                $addressParts[] = 'Kec. '.ucwords(strtolower($matchedDistrict->name));
+                $addressParts[] = 'Kec. '.ucwords(strtolower(trim($matchedDistrict->name)));
+            } elseif (! empty($districtCandidates)) {
+                $firstDistrict = reset($districtCandidates);
+                $addressParts[] = 'Kec. '.ucwords(strtolower(preg_replace('/^(kecamatan|kec\.)\s+/i', '', trim($firstDistrict))));
             }
+
+            // 4. Regency / City (Kabupaten / Kota)
             if ($matchedRegency) {
-                $addressParts[] = ucwords(strtolower($matchedRegency->name));
+                $regName = trim($matchedRegency->name);
+                if (stripos($regName, 'KABUPATEN ') === 0) {
+                    $addressParts[] = 'Kab. '.ucwords(strtolower(substr($regName, 10)));
+                } elseif (stripos($regName, 'KOTA ') === 0) {
+                    $addressParts[] = 'Kota '.ucwords(strtolower(substr($regName, 5)));
+                } else {
+                    $addressParts[] = ucwords(strtolower($regName));
+                }
+            } elseif (! empty($regencyCandidates)) {
+                $firstReg = reset($regencyCandidates);
+                $cleanReg = ucwords(strtolower(trim($firstReg)));
+                $addressParts[] = $cleanReg;
+            }
+
+            // 5. Province & Postal Code (e.g. "Jawa Barat 41213")
+            $provinceName = $province ? ucwords(strtolower(trim($province->name))) : (! empty($state) ? ucwords(strtolower(trim($state))) : '');
+            $postcode = ! empty($addr['postcode']) ? trim($addr['postcode']) : '';
+            if (! empty($provinceName)) {
+                $provWithPostal = $provinceName.(! empty($postcode) ? ' '.$postcode : '');
+                $addressParts[] = $provWithPostal;
+            } elseif (! empty($postcode)) {
+                $addressParts[] = $postcode;
             }
 
             $formattedAddress = ! empty($addressParts) ? implode(', ', $addressParts) : $displayName;
