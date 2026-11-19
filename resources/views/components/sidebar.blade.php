@@ -599,17 +599,15 @@
             </div>
 
             @if(Auth::check())
-                <form method="POST" action="{{ route('logout') }}" class="shrink-0">
-                    @csrf
-                    <button
-                        type="submit"
-                        class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                        title="Keluar"
-                        aria-label="Keluar dari Bitanic"
-                    >
-                        <i data-lucide="log-out" class="w-4 h-4"></i>
-                    </button>
-                </form>
+                <button
+                    type="button"
+                    @click="showLogoutModal = true"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0"
+                    title="Keluar"
+                    aria-label="Keluar dari Bitanic"
+                >
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
             @else
                 <a
                     href="{{ url('/login') }}"
@@ -632,17 +630,15 @@
             </div>
 
             @if(Auth::check())
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button
-                        type="submit"
-                        class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                        title="Keluar"
-                        aria-label="Keluar dari Bitanic"
-                    >
-                        <i data-lucide="log-out" class="w-4 h-4"></i>
-                    </button>
-                </form>
+                <button
+                    type="button"
+                    @click="showLogoutModal = true"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                    title="Keluar"
+                    aria-label="Keluar dari Bitanic"
+                >
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
             @else
                 <a
                     href="{{ url('/login') }}"
@@ -656,3 +652,65 @@
         </div>
     </div>
 </aside>
+
+@auth
+    <!-- Modal: Konfirmasi Keluar -->
+    <div
+        x-show="showLogoutModal"
+        x-cloak
+        class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="logout-modal-title"
+        x-transition:enter="transition ease-out duration-200"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-150"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+    >
+        <div
+            class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 space-y-4 shadow-xl border border-slate-200"
+            @click.outside="showLogoutModal = false"
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 scale-100"
+            x-transition:leave-end="opacity-0 scale-95"
+        >
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 border border-rose-100">
+                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <h3 id="logout-modal-title" class="font-bold text-slate-900 text-sm">
+                        Konfirmasi Keluar
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                        Apakah Anda yakin ingin keluar dari sistem Bitanic? Sesi aktif Anda akan diakhiri dan Anda perlu masuk kembali untuk mengakses stasiun kerja praktikum.
+                    </p>
+                </div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2.5">
+                <button
+                    type="button"
+                    @click="showLogoutModal = false"
+                    class="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-200 cursor-pointer"
+                >
+                    Batal
+                </button>
+                <form method="POST" action="{{ route('logout') }}" class="inline">
+                    @csrf
+                    <button
+                        type="submit"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors shadow-2xs focus:outline-none focus:ring-2 focus:ring-rose-500/30 cursor-pointer"
+                    >
+                        Ya, Keluar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+@endauth
