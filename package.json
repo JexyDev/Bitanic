@@ -9,7 +9,7 @@
         "@tailwindcss/vite": "^4.3.5",
         "axios": "^1.21.1",
         "concurrently": "^10.0.7",
-        "laravel-vite-plugin": "^1.2.0",
+        "laravel-vite-plugin": "^3.2.1",
         "tailwindcss": "^4.3.5",
         "vite": "^6.0.11"
     },
