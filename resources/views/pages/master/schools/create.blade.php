@@ -139,11 +139,6 @@
                 }
                 this.step1Error = '';
                 this.setStep(2);
-
-                if (!this.latitude && !this.longitude && (!this.searchQuery || this.searchQuery.trim() === '')) {
-                    this.searchQuery = this.schoolName;
-                    this.fetchLocationSuggestions(this.schoolName);
-                }
             },
 
             goToStep3() {
