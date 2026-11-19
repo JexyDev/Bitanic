@@ -79,9 +79,19 @@
                     x-model="search"
                     @input.debounce.250ms="$el.form.requestSubmit()"
                     value="{{ $search }}"
-                    placeholder="Cari nama sekolah, NPSN, slug, alamat..."
-                    class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
+                    placeholder="Cari nama sekolah, NPSN, slug, wilayah, kota, alamat..."
+                    class="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
                 >
+                <button
+                    type="button"
+                    x-show="search && search.length > 0"
+                    x-cloak
+                    @click="search = ''; $nextTick(() => { $el.form.requestSubmit(); })"
+                    class="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
+                    title="Bersihkan pencarian"
+                >
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
             </div>
 
             <div class="sm:w-48">
@@ -111,24 +121,6 @@
                         </option>
                     @endforeach
                 </select>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <button
-                    type="submit"
-                    class="px-4 py-2 text-xs font-semibold rounded-xl bg-[#0c3c26] text-white hover:bg-[#092d1c] transition-colors"
-                >
-                    Cari
-                </button>
-                <a
-                    href="{{ route('master.schools.index') }}"
-                    data-turbo-frame="_top"
-                    x-show="search || status || province"
-                    x-cloak
-                    class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
-                >
-                    Reset
-                </a>
             </div>
         </form>
     </div>

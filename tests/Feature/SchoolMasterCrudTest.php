@@ -91,11 +91,32 @@ class SchoolMasterCrudTest extends TestCase
             ->assertSee('SMK Pertanian Pembangunan Negeri 1 Sukaraja')
             ->assertSee('20200001');
 
-        // Test search
+        // Test smart search: case-insensitive, multi-token, regency/city, NPSN
         $this->actingAs($this->superuser)
-            ->get(route('master.schools.index', ['search' => 'Sukaraja']))
+            ->get(route('master.schools.index', ['search' => 'sukaraja']))
             ->assertOk()
             ->assertSee('SMK Pertanian Pembangunan Negeri 1 Sukaraja');
+
+        $this->actingAs($this->superuser)
+            ->get(route('master.schools.index', ['search' => 'smk sukaraja']))
+            ->assertOk()
+            ->assertSee('SMK Pertanian Pembangunan Negeri 1 Sukaraja');
+
+        $this->actingAs($this->superuser)
+            ->get(route('master.schools.index', ['search' => 'sukabumi']))
+            ->assertOk()
+            ->assertSee('SMK Pertanian Pembangunan Negeri 1 Sukaraja');
+
+        $this->actingAs($this->superuser)
+            ->get(route('master.schools.index', ['search' => '20200001']))
+            ->assertOk()
+            ->assertSee('SMK Pertanian Pembangunan Negeri 1 Sukaraja');
+
+        $this->actingAs($this->superuser)
+            ->get(route('master.schools.index', ['search' => 'NonExistentSchool123XYZ']))
+            ->assertOk()
+            ->assertDontSee('SMK Pertanian Pembangunan Negeri 1 Sukaraja')
+            ->assertSee('Tidak ada sekolah yang ditemukan');
     }
 
     public function test_superuser_can_create_new_school_with_valid_hierarchy(): void

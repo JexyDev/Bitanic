@@ -47,13 +47,38 @@ class SchoolMasterController extends Controller
             ->withCount(['users', 'devices', 'schedules', 'auditLogs']);
 
         if (! empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('npsn', 'like', "%{$search}%")
-                    ->orWhere('slug', 'like', "%{$search}%")
-                    ->orWhere('city', 'like', "%{$search}%")
-                    ->orWhere('address', 'like', "%{$search}%");
-            });
+            $tokens = array_filter(preg_split('/\s+/', trim($search)));
+
+            foreach ($tokens as $token) {
+                $lowerToken = mb_strtolower($token, 'UTF-8');
+                $like = "%{$lowerToken}%";
+
+                $query->where(function ($q) use ($like, $lowerToken) {
+                    $q->whereRaw('LOWER(name) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(COALESCE(npsn, \'\')) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(COALESCE(slug, \'\')) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(COALESCE(city, \'\')) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(COALESCE(province, \'\')) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(COALESCE(address, \'\')) LIKE ?', [$like])
+                        ->orWhereHas('provinceRelation', function ($sub) use ($like) {
+                            $sub->whereRaw('LOWER(name) LIKE ?', [$like])
+                                ->orWhereRaw('LOWER(code) LIKE ?', [$like]);
+                        })
+                        ->orWhereHas('regencyRelation', function ($sub) use ($like) {
+                            $sub->whereRaw('LOWER(name) LIKE ?', [$like])
+                                ->orWhereRaw('LOWER(code) LIKE ?', [$like]);
+                        })
+                        ->orWhereHas('districtRelation', function ($sub) use ($like) {
+                            $sub->whereRaw('LOWER(name) LIKE ?', [$like]);
+                        });
+
+                    if ($lowerToken === 'aktif' || $lowerToken === 'active') {
+                        $q->orWhere('status', 'active');
+                    } elseif ($lowerToken === 'nonaktif' || $lowerToken === 'inactive' || $lowerToken === 'arsip') {
+                        $q->orWhere('status', 'inactive');
+                    }
+                });
+            }
         }
 
         if (! empty($status) && in_array($status, ['active', 'inactive'], true)) {
