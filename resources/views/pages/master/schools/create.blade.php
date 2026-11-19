@@ -64,6 +64,18 @@
             map: null,
             marker: null,
 
+            isStep1Finished() {
+                return (this.currentStep > 1) || (Boolean(this.schoolName && this.schoolName.trim() !== '') && this.currentStep !== 1);
+            },
+
+            isStep2Finished() {
+                return (this.currentStep > 2) || (Boolean(this.latitude && this.longitude) && this.currentStep !== 2);
+            },
+
+            isStep3Finished() {
+                return Boolean(this.selectedProvince && this.selectedRegency);
+            },
+
             init() {
                 if (this.selectedProvince && this.regencies.length === 0) {
                     this.fetchRegencies(this.selectedProvince, this.selectedRegency);
@@ -391,24 +403,26 @@
                     <div
                         class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs transition-all"
                         :class="currentStep === 1
-                            ? 'bg-[#0c3c26] text-white shadow-xs'
-                            : (currentStep > 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500')"
+                            ? 'bg-[#0c3c26] text-white shadow-xs ring-2 ring-[#0c3c26]/20'
+                            : (isStep1Finished() ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-100 text-slate-500')"
                     >
-                        <template x-if="currentStep > 1">
-                            <i data-lucide="check" class="w-4.5 h-4.5"></i>
-                        </template>
-                        <template x-if="currentStep <= 1">
-                            <span>1</span>
-                        </template>
+                        <span x-show="isStep1Finished()" class="inline-flex items-center justify-center">
+                            <svg class="w-4.5 h-4.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </span>
+                        <span x-show="!isStep1Finished()">1</span>
                     </div>
                     <div class="hidden sm:block">
-                        <div class="text-xs font-bold" :class="currentStep === 1 ? 'text-slate-900' : 'text-slate-600'">Identitas Sekolah</div>
-                        <div class="text-[10px] text-slate-400">Nama &amp; status operasional</div>
+                        <div class="text-xs font-bold" :class="currentStep === 1 ? 'text-slate-900' : (isStep1Finished() ? 'text-emerald-800' : 'text-slate-600')">Identitas Sekolah</div>
+                        <div class="text-[10px]" :class="isStep1Finished() && currentStep !== 1 ? 'text-emerald-600 font-medium' : 'text-slate-400'">
+                            <span x-text="isStep1Finished() && currentStep !== 1 ? 'Selesai diisi' : 'Nama & status operasional'"></span>
+                        </div>
                     </div>
                 </button>
 
                 <!-- Divider 1 -->
-                <div class="grow mx-3 sm:mx-6 h-0.5 transition-colors" :class="currentStep >= 2 ? 'bg-emerald-600' : 'bg-slate-200'"></div>
+                <div class="grow mx-3 sm:mx-6 h-0.5 transition-colors" :class="isStep1Finished() || currentStep >= 2 ? 'bg-emerald-600' : 'bg-slate-200'"></div>
 
                 <!-- Step 2 -->
                 <button
@@ -419,24 +433,26 @@
                     <div
                         class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs transition-all"
                         :class="currentStep === 2
-                            ? 'bg-[#0c3c26] text-white shadow-xs'
-                            : (currentStep > 2 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500')"
+                            ? 'bg-[#0c3c26] text-white shadow-xs ring-2 ring-[#0c3c26]/20'
+                            : (isStep2Finished() ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-100 text-slate-500')"
                     >
-                        <template x-if="currentStep > 2">
-                            <i data-lucide="check" class="w-4.5 h-4.5"></i>
-                        </template>
-                        <template x-if="currentStep <= 2">
-                            <span>2</span>
-                        </template>
+                        <span x-show="isStep2Finished()" class="inline-flex items-center justify-center">
+                            <svg class="w-4.5 h-4.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </span>
+                        <span x-show="!isStep2Finished()">2</span>
                     </div>
                     <div class="hidden sm:block">
-                        <div class="text-xs font-bold" :class="currentStep === 2 ? 'text-slate-900' : 'text-slate-600'">Titik Lokasi Peta</div>
-                        <div class="text-[10px] text-slate-400">Klik titik untuk auto-fill</div>
+                        <div class="text-xs font-bold" :class="currentStep === 2 ? 'text-slate-900' : (isStep2Finished() ? 'text-emerald-800' : 'text-slate-600')">Titik Lokasi Peta</div>
+                        <div class="text-[10px]" :class="isStep2Finished() && currentStep !== 2 ? 'text-emerald-600 font-medium' : 'text-slate-400'">
+                            <span x-text="isStep2Finished() && currentStep !== 2 ? 'Titik dipilih' : 'Klik titik untuk auto-fill'"></span>
+                        </div>
                     </div>
                 </button>
 
                 <!-- Divider 2 -->
-                <div class="grow mx-3 sm:mx-6 h-0.5 transition-colors" :class="currentStep >= 3 ? 'bg-emerald-600' : 'bg-slate-200'"></div>
+                <div class="grow mx-3 sm:mx-6 h-0.5 transition-colors" :class="isStep2Finished() || currentStep >= 3 ? 'bg-emerald-600' : 'bg-slate-200'"></div>
 
                 <!-- Step 3 -->
                 <button
@@ -446,15 +462,22 @@
                 >
                     <div
                         class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs transition-all"
-                        :class="currentStep === 3
-                            ? 'bg-[#0c3c26] text-white shadow-xs'
-                            : 'bg-slate-100 text-slate-500'"
+                        :class="isStep3Finished()
+                            ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-600/20'
+                            : (currentStep === 3 ? 'bg-[#0c3c26] text-white shadow-xs ring-2 ring-[#0c3c26]/20' : 'bg-slate-100 text-slate-500')"
                     >
-                        <span>3</span>
+                        <span x-show="isStep3Finished()" class="inline-flex items-center justify-center">
+                            <svg class="w-4.5 h-4.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </span>
+                        <span x-show="!isStep3Finished()">3</span>
                     </div>
                     <div class="hidden sm:block">
-                        <div class="text-xs font-bold" :class="currentStep === 3 ? 'text-slate-900' : 'text-slate-600'">Konfirmasi &amp; Simpan</div>
-                        <div class="text-[10px] text-slate-400">Wilayah resmi &amp; alamat</div>
+                        <div class="text-xs font-bold" :class="currentStep === 3 ? 'text-slate-900' : (isStep3Finished() ? 'text-emerald-800' : 'text-slate-600')">Konfirmasi &amp; Simpan</div>
+                        <div class="text-[10px]" :class="isStep3Finished() ? 'text-emerald-600 font-medium' : 'text-slate-400'">
+                            <span x-text="isStep3Finished() ? 'Siap disimpan' : 'Wilayah resmi & alamat'"></span>
+                        </div>
                     </div>
                 </button>
             </div>
