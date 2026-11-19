@@ -131,15 +131,15 @@
                 </select>
             </div>
 
-            <div class="sm:w-48" x-show="province" x-cloak>
+            <div class="sm:w-48">
                 <select
                     name="regency_code"
                     x-model="regency"
-                    :disabled="loadingRegencies"
-                    class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26] disabled:opacity-50 disabled:cursor-not-allowed"
+                    :disabled="!province || loadingRegencies"
+                    class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26] disabled:opacity-60 disabled:cursor-not-allowed disabled:bg-slate-100/70"
                     onchange="this.form.requestSubmit()"
                 >
-                    <option value="" x-text="loadingRegencies ? 'Memuat Kabupaten/Kota...' : 'Semua Kab / Kota'"></option>
+                    <option value="" x-text="!province ? 'Pilih Provinsi Dahulu' : (loadingRegencies ? 'Memuat Kabupaten/Kota...' : 'Semua Kab / Kota')"></option>
                     <template x-for="item in regencies" :key="item.code">
                         <option :value="item.code" x-text="item.name" :selected="item.code === regency"></option>
                     </template>
