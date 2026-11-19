@@ -200,11 +200,11 @@ class SchoolMasterController extends Controller
         $validated['province'] = $province?->name ?? '';
         $validated['city'] = $regency->name;
 
-        // Coordinate handling on new school record
+        // Coordinate handling on new school record: auto-verify when coordinates are provided
         if (! empty($validated['latitude']) && ! empty($validated['longitude'])) {
             $validated['coordinate_source'] = $validated['coordinate_source'] ?? 'manual_input';
-            $validated['coordinate_verified_at'] = null;
-            $validated['coordinate_verified_by'] = null;
+            $validated['coordinate_verified_at'] = now();
+            $validated['coordinate_verified_by'] = Auth::id();
         } else {
             $validated['latitude'] = null;
             $validated['longitude'] = null;
@@ -504,9 +504,11 @@ class SchoolMasterController extends Controller
 
         if (! empty($validated['latitude']) && ! empty($validated['longitude'])) {
             $validated['coordinate_source'] = $validated['coordinate_source'] ?? 'manual_input';
+            $validated['coordinate_verified_at'] = $school->coordinate_verified_at ?? now();
+            $validated['coordinate_verified_by'] = $school->coordinate_verified_by ?? Auth::id();
             if ($latChanged || $lngChanged) {
-                $validated['coordinate_verified_at'] = null;
-                $validated['coordinate_verified_by'] = null;
+                $validated['coordinate_verified_at'] = now();
+                $validated['coordinate_verified_by'] = Auth::id();
             }
         } else {
             $validated['latitude'] = null;

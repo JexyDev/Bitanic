@@ -732,7 +732,7 @@
                                 <span>Langkah 2: Tentukan Titik Lokasi pada Peta</span>
                             </h3>
                             <p class="text-xs text-slate-500 mt-0.5">
-                                Cari daerah sekolah atau klik langsung pada peta. Wilayah administratif akan otomatis terdeteksi untuk langkah 3.
+                                Cari daerah sekolah atau klik langsung pada peta. Titik koordinat akan otomatis aktif dan langsung tampil pada Peta Persebaran Mitra.
                             </p>
                         </div>
 
@@ -941,7 +941,7 @@
                         <template x-if="latitude && longitude">
                             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold self-start sm:self-auto">
                                 <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
-                                <span>Koordinat Terhubung</span>
+                                <span>Koordinat Terhubung (Langsung Aktif di Peta Persebaran)</span>
                             </span>
                         </template>
                     </div>

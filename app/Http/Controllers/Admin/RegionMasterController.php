@@ -114,13 +114,15 @@ class RegionMasterController extends Controller
         $selectedProvince = $request->query('province_code') ?? $request->query('province');
         $selectedRegency = $request->query('regency_code') ?? $request->query('regency');
         $selectedDistrict = $request->query('district_code') ?? $request->query('district');
+        $showArchived = $request->boolean('show_archived', false);
 
         $distribution = $this->distributionService->getDistributionData(
             statusFilter: $statusFilter,
             search: $search,
             selectedProvinceCode: $selectedProvince,
             selectedRegencyCode: $selectedRegency,
-            selectedDistrictCode: $selectedDistrict
+            selectedDistrictCode: $selectedDistrict,
+            includeArchived: $showArchived
         );
 
         return view('pages.master.regions.index', compact('distribution', 'metadata'));

@@ -318,6 +318,17 @@
                                         <span class="text-slate-400">&bull; Kec. {{ $school->districtRelation->name }}</span>
                                     @endif
                                 </div>
+                                @if($school->hasVerifiedCoordinates())
+                                    <div class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200/80 text-[10px] text-emerald-700 font-medium font-tabular" title="Koordinat aktif di peta persebaran">
+                                        <i data-lucide="map-pin" class="w-2.5 h-2.5 text-emerald-600 shrink-0"></i>
+                                        <span>{{ number_format($school->latitude, 4) }}, {{ number_format($school->longitude, 4) }}</span>
+                                    </div>
+                                @elseif($school->latitude !== null && $school->longitude !== null)
+                                    <div class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200/80 text-[10px] text-amber-700 font-medium font-tabular" title="Menunggu verifikasi">
+                                        <i data-lucide="map-pin" class="w-2.5 h-2.5 text-amber-600 shrink-0"></i>
+                                        <span>Menunggu Verifikasi</span>
+                                    </div>
+                                @endif
                             </td>
 
                             <td class="py-3.5 px-4 text-center font-tabular font-medium text-slate-800">
