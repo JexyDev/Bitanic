@@ -351,10 +351,12 @@
                             }
                         }
 
-                        // 3. Auto-fill District
-                        if (data.district_code) {
-                            this.selectedDistrict = data.district_code;
-                        }
+                        // 3. Auto-fill District with nextTick to ensure options are rendered in DOM
+                        this.$nextTick(() => {
+                            if (data.district_code) {
+                                this.selectedDistrict = data.district_code;
+                            }
+                        });
 
                         // 4. Auto-fill Address recommendation from selected map point
                         if (data.address) {
@@ -936,7 +938,7 @@
                             >
                                 <option value="">Pilih Provinsi...</option>
                                 @foreach($provinces as $prov)
-                                    <option value="{{ $prov->code }}">{{ $prov->code }} - {{ $prov->name }}</option>
+                                    <option value="{{ $prov->code }}">{{ $prov->name }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -957,7 +959,7 @@
                             >
                                 <option value="">Pilih Kab/Kota...</option>
                                 <template x-for="r in regencies" :key="r.code">
-                                    <option :value="r.code" x-text="`${r.code} - ${r.name}`" :selected="r.code === selectedRegency"></option>
+                                    <option :value="r.code" x-text="r.name" :selected="r.code === selectedRegency"></option>
                                 </template>
                             </select>
                         </div>
@@ -976,7 +978,7 @@
                             >
                                 <option value="">Pilih Kecamatan...</option>
                                 <template x-for="d in districts" :key="d.code">
-                                    <option :value="d.code" x-text="`${d.code} - ${d.name}`" :selected="d.code === selectedDistrict"></option>
+                                    <option :value="d.code" x-text="d.name" :selected="d.code === selectedDistrict"></option>
                                 </template>
                             </select>
                         </div>

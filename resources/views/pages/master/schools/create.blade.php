@@ -352,7 +352,7 @@
                             }
                         }
 
-                        // 2. Auto-fill Regency
+                        // 2. Auto-fill Regency & list of districts
                         if (data.regency_code) {
                             this.selectedRegency = data.regency_code;
                             if (data.districts && data.districts.length > 0) {
@@ -360,10 +360,12 @@
                             }
                         }
 
-                        // 3. Auto-fill District
-                        if (data.district_code) {
-                            this.selectedDistrict = data.district_code;
-                        }
+                        // 3. Auto-fill District with nextTick to ensure options are rendered in DOM
+                        this.$nextTick(() => {
+                            if (data.district_code) {
+                                this.selectedDistrict = data.district_code;
+                            }
+                        });
 
                         // 4. Auto-fill Address recommendation from selected map point
                         if (data.address) {
@@ -959,7 +961,7 @@
                             >
                                 <option value="">Pilih Provinsi...</option>
                                 @foreach($provinces as $prov)
-                                    <option value="{{ $prov->code }}">{{ $prov->code }} - {{ $prov->name }}</option>
+                                     <option value="{{ $prov->code }}">{{ $prov->name }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -980,7 +982,7 @@
                             >
                                 <option value="">Pilih Kab/Kota...</option>
                                 <template x-for="r in regencies" :key="r.code">
-                                    <option :value="r.code" x-text="`${r.code} - ${r.name}`" :selected="r.code === selectedRegency"></option>
+                                    <option :value="r.code" x-text="r.name" :selected="r.code === selectedRegency"></option>
                                 </template>
                             </select>
                         </div>
@@ -999,7 +1001,7 @@
                             >
                                 <option value="">Pilih Kecamatan...</option>
                                 <template x-for="d in districts" :key="d.code">
-                                    <option :value="d.code" x-text="`${d.code} - ${d.name}`" :selected="d.code === selectedDistrict"></option>
+                                    <option :value="d.code" x-text="d.name" :selected="d.code === selectedDistrict"></option>
                                 </template>
                             </select>
                         </div>
@@ -1009,7 +1011,7 @@
                                 <label for="address" class="block text-xs font-semibold text-slate-700">
                                     Alamat Lengkap
                                 </label>
-                                <span class="text-[11px] text-emerald-700 font-medium flex items-center gap-1" x-show="address" x-cloak>
+                                <span class="hidden text-[11px] text-emerald-700 font-medium flex items-center gap-1" x-show="address" x-cloak>
                                     <svg class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                                     <span>Rekomendasi otomatis titik peta (dapat disunting manual)</span>
                                 </span>

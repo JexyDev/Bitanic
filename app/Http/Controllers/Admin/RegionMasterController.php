@@ -396,11 +396,14 @@ class RegionMasterController extends Controller
                 $addr['city_district'] ?? null,
             ]);
             $districtCandidates = array_filter([
-                $addr['town'] ?? null,
+                $addr['subdistrict'] ?? null,
+                $addr['city_district'] ?? null,
                 $addr['district'] ?? null,
+                $addr['town'] ?? null,
                 $addr['municipality'] ?? null,
                 $addr['suburb'] ?? null,
                 $addr['neighbourhood'] ?? null,
+                $addr['village'] ?? null,
             ]);
 
             // 1. Match Province
@@ -452,9 +455,16 @@ class RegionMasterController extends Controller
 
                     // 3. Match District
                     foreach ($districtCandidates as $cand) {
-                        $cleanCand = strtolower(preg_replace('/^(kecamatan|kec\.)\s+/i', '', trim($cand)));
+                        $cleanCand = strtolower(preg_replace('/^(kecamatan|kec\.|distrik)\s+/i', '', trim($cand)));
+                        if (empty($cleanCand)) {
+                            continue;
+                        }
+
                         $matchedDistrict = District::where('regency_code', $matchedRegency->code)
-                            ->whereRaw('LOWER(name) LIKE ?', ["%{$cleanCand}%"])
+                            ->where(function ($q) use ($cleanCand) {
+                                $q->whereRaw('LOWER(name) = ?', [$cleanCand])
+                                    ->orWhereRaw('LOWER(name) LIKE ?', ["%{$cleanCand}%"]);
+                            })
                             ->first();
 
                         if ($matchedDistrict) {
