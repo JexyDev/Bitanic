@@ -97,6 +97,7 @@ document.addEventListener('turbo:render', () => {
     refreshIcons();
     syncSidebarActiveState();
 });
+document.addEventListener('turbo:frame-load', refreshIcons);
 document.addEventListener('alpine:initialized', refreshIcons);
 
 Alpine.start();

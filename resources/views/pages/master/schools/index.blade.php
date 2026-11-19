@@ -51,12 +51,33 @@
 
     <!-- Filter and Search Toolbar -->
     <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs">
-        <form method="GET" action="{{ route('master.schools.index') }}" class="flex flex-col sm:flex-row gap-3">
+        <form
+            id="schools-filter-form"
+            method="GET"
+            action="{{ route('master.schools.index') }}"
+            data-turbo-frame="schools_table"
+            data-turbo-action="advance"
+            x-data="{
+                search: '{{ addslashes($search ?? '') }}',
+                status: '{{ addslashes($status ?? '') }}',
+                province: '{{ addslashes($provinceCode ?? '') }}',
+                isSearching: false
+            }"
+            @turbo:submit-start.window="isSearching = true"
+            @turbo:submit-end.window="isSearching = false"
+            class="flex flex-col sm:flex-row gap-3"
+        >
             <div class="relative flex-1">
-                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <i data-lucide="search" x-show="!isSearching" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <svg x-show="isSearching" x-cloak class="w-4 h-4 text-emerald-600 animate-spin absolute left-3 top-1/2 -translate-y-1/2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
                 <input
                     type="text"
                     name="search"
+                    x-model="search"
+                    @input.debounce.250ms="$el.form.requestSubmit()"
                     value="{{ $search }}"
                     placeholder="Cari nama sekolah, NPSN, slug, alamat..."
                     class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
@@ -66,24 +87,26 @@
             <div class="sm:w-48">
                 <select
                     name="status"
+                    x-model="status"
                     class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
                     onchange="this.form.requestSubmit()"
                 >
                     <option value="">Semua Status</option>
-                    <option value="active" {{ $status === 'active' ? 'selected' : '' }}>Aktif</option>
-                    <option value="inactive" {{ $status === 'inactive' ? 'selected' : '' }}>Nonaktif (Arsip)</option>
+                    <option value="active">Aktif</option>
+                    <option value="inactive">Nonaktif (Arsip)</option>
                 </select>
             </div>
 
             <div class="sm:w-56">
                 <select
                     name="province_code"
+                    x-model="province"
                     class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
                     onchange="this.form.requestSubmit()"
                 >
                     <option value="">Semua Wilayah Provinsi</option>
                     @foreach($provinces as $prov)
-                        <option value="{{ $prov->code }}" {{ $provinceCode === $prov->code ? 'selected' : '' }}>
+                        <option value="{{ $prov->code }}">
                             {{ $prov->code }} - {{ $prov->name }}
                         </option>
                     @endforeach
@@ -97,21 +120,23 @@
                 >
                     Cari
                 </button>
-                @if(!empty($search) || !empty($status) || !empty($provinceCode))
-                    <a
-                        href="{{ route('master.schools.index') }}"
-                        class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
-                    >
-                        Reset
-                    </a>
-                @endif
+                <a
+                    href="{{ route('master.schools.index') }}"
+                    data-turbo-frame="_top"
+                    x-show="search || status || province"
+                    x-cloak
+                    class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
+                >
+                    Reset
+                </a>
             </div>
         </form>
     </div>
 
     <!-- Schools Directory Table -->
-    <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <turbo-frame id="schools_table" target="_top">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
@@ -253,6 +278,7 @@
             </div>
         @endif
     </div>
+    </turbo-frame>
 </div>
 @endsection
 
