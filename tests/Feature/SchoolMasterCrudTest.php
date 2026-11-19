@@ -117,6 +117,24 @@ class SchoolMasterCrudTest extends TestCase
             ->assertOk()
             ->assertDontSee('SMK Pertanian Pembangunan Negeri 1 Sukaraja')
             ->assertSee('Tidak ada sekolah yang ditemukan');
+
+        // Test filtering by province and regency
+        $this->actingAs($this->superuser)
+            ->get(route('master.schools.index', [
+                'province_code' => $this->school->province_code,
+                'regency_code' => $this->school->regency_code,
+            ]))
+            ->assertOk()
+            ->assertSee('SMK Pertanian Pembangunan Negeri 1 Sukaraja');
+
+        $this->actingAs($this->superuser)
+            ->get(route('master.schools.index', [
+                'province_code' => $this->school->province_code,
+                'regency_code' => '9999', // Non-matching regency
+            ]))
+            ->assertOk()
+            ->assertDontSee('SMK Pertanian Pembangunan Negeri 1 Sukaraja')
+            ->assertSee('Tidak ada sekolah yang ditemukan');
     }
 
     public function test_superuser_can_create_new_school_with_valid_hierarchy(): void

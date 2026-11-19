@@ -42,6 +42,7 @@ class SchoolMasterController extends Controller
         $search = trim((string) $request->query('search', ''));
         $status = $request->query('status');
         $provinceCode = $request->query('province_code');
+        $regencyCode = $request->query('regency_code');
 
         $query = School::with(['provinceRelation', 'regencyRelation', 'districtRelation'])
             ->withCount(['users', 'devices', 'schedules', 'auditLogs']);
@@ -89,10 +90,17 @@ class SchoolMasterController extends Controller
             $query->where('province_code', $provinceCode);
         }
 
+        if (! empty($regencyCode)) {
+            $query->where('regency_code', $regencyCode);
+        }
+
         $schools = $query->orderBy('name')->paginate(15)->withQueryString();
         $provinces = Province::orderBy('name')->get();
+        $regencies = ! empty($provinceCode)
+            ? Regency::where('province_code', $provinceCode)->orderBy('name')->get()
+            : collect();
 
-        return view('pages.master.schools.index', compact('schools', 'search', 'status', 'provinceCode', 'provinces'));
+        return view('pages.master.schools.index', compact('schools', 'search', 'status', 'provinceCode', 'regencyCode', 'provinces', 'regencies'));
     }
 
     /**

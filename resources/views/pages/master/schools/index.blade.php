@@ -42,7 +42,34 @@
                 search: '{{ addslashes($search ?? '') }}',
                 status: '{{ addslashes($status ?? '') }}',
                 province: '{{ addslashes($provinceCode ?? '') }}',
-                isSearching: false
+                regency: '{{ addslashes($regencyCode ?? '') }}',
+                regencies: @js($regencies->map(fn($r) => ['code' => $r->code, 'name' => $r->name])),
+                loadingRegencies: false,
+                isSearching: false,
+                async onProvinceChange() {
+                    this.regency = '';
+                    if (!this.province) {
+                        this.regencies = [];
+                        this.$nextTick(() => { this.$el.requestSubmit(); });
+                        return;
+                    }
+                    this.loadingRegencies = true;
+                    try {
+                        const res = await fetch(`/api/regions/regencies?province_code=${this.province}`);
+                        const json = await res.json();
+                        if (json.success && Array.isArray(json.data)) {
+                            this.regencies = json.data;
+                        } else {
+                            this.regencies = [];
+                        }
+                    } catch (e) {
+                        console.error('Gagal mengambil data kabupaten:', e);
+                        this.regencies = [];
+                    } finally {
+                        this.loadingRegencies = false;
+                        this.$nextTick(() => { this.$el.requestSubmit(); });
+                    }
+                }
             }"
             @turbo:submit-start.window="isSearching = true"
             @turbo:submit-end.window="isSearching = false"
@@ -75,7 +102,7 @@
                 </button>
             </div>
 
-            <div class="sm:w-48">
+            <div class="sm:w-40">
                 <select
                     name="status"
                     x-model="status"
@@ -88,19 +115,34 @@
                 </select>
             </div>
 
-            <div class="sm:w-56">
+            <div class="sm:w-48">
                 <select
                     name="province_code"
                     x-model="province"
+                    @change="onProvinceChange()"
                     class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
-                    onchange="this.form.requestSubmit()"
                 >
-                    <option value="">Semua Wilayah Provinsi</option>
+                    <option value="">Semua Provinsi</option>
                     @foreach($provinces as $prov)
                         <option value="{{ $prov->code }}">
-                            {{ $prov->code }} - {{ $prov->name }}
+                            {{ $prov->name }}
                         </option>
                     @endforeach
+                </select>
+            </div>
+
+            <div class="sm:w-48" x-show="province" x-cloak>
+                <select
+                    name="regency_code"
+                    x-model="regency"
+                    :disabled="loadingRegencies"
+                    class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26] disabled:opacity-50 disabled:cursor-not-allowed"
+                    onchange="this.form.requestSubmit()"
+                >
+                    <option value="" x-text="loadingRegencies ? 'Memuat Kabupaten/Kota...' : 'Semua Kab / Kota'"></option>
+                    <template x-for="item in regencies" :key="item.code">
+                        <option :value="item.code" x-text="item.name" :selected="item.code === regency"></option>
+                    </template>
                 </select>
             </div>
         </form>
