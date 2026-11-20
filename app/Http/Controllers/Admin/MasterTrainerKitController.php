@@ -449,14 +449,9 @@ class MasterTrainerKitController extends Controller
     public function recordHandover(
         Request $request,
         TrainerKitInventory $inventory,
-        RecordTrainerKitHandoverAction $action,
-        TrainerKitBastNumberGenerator $bastGenerator
+        RecordTrainerKitHandoverAction $action
     ): RedirectResponse {
         Gate::authorize('recordHandover', $inventory);
-
-        if (blank($request->input('bast_number'))) {
-            $request->merge(['bast_number' => $bastGenerator->generate($inventory)]);
-        }
 
         $validated = $request->validate([
             'bast_number' => ['required', 'string', 'max:100'],
