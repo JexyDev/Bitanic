@@ -308,14 +308,15 @@
                                 @if($lic)
                                     @if($lic->terms->isEmpty())
                                         @if(($school->handed_over_kits_count ?? 0) === 0)
-                                            <a
-                                                href="{{ route('master.licenses.show', $lic) }}"
-                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-500 hover:bg-slate-100 transition-colors"
-                                                title="Aktivasi terkunci: Sekolah belum menyelesaikan serah terima fisik (BAST) Trainer Kit"
+                                            <button
+                                                type="button"
+                                                disabled
+                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-400 cursor-not-allowed opacity-75 shadow-none"
+                                                title="Aktivasi dilarang: Sekolah belum menyelesaikan serah terima fisik (BAST) Trainer Kit"
                                             >
                                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400"></i>
                                                 <span>Aktivasi</span>
-                                            </a>
+                                            </button>
                                         @else
                                             <a
                                                 href="{{ route('master.licenses.show', $lic) }}"

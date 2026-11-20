@@ -67,13 +67,6 @@
                         <i data-lucide="lock" class="w-4 h-4 text-slate-400"></i>
                         <span>Aktivasi Tahun Pertama (Terkunci)</span>
                     </button>
-                    <a
-                        href="{{ route('master.trainer-kits.index', ['school_id' => $license->school_id]) }}"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition-colors"
-                    >
-                        <i data-lucide="file-check" class="w-4 h-4 text-amber-600"></i>
-                        <span>Catat BAST Hardware</span>
-                    </a>
                 @endif
             @else
                 <button
@@ -121,27 +114,7 @@
         </div>
     @endif
 
-    {{-- Hardware Ownership & BAST Handover Requirement Banner --}}
-    @if($license->terms->isEmpty() && $handedOverKitCount === 0)
-        <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-3 shadow-2xs">
-            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
-            <div class="space-y-1">
-                <p class="font-bold text-amber-900">Aktivasi Lisensi Memerlukan Serah Terima Fisik (BAST) Trainer Kit</p>
-                <p class="text-[11px] text-amber-800 leading-relaxed">
-                    Sesuai standar operasional Bitanic, hak akses lisensi LMS tahun pertama terikat pada komisioning dan serah terima fisik unit Trainer Kit. Daftarkan minimal 1 unit Trainer Kit ke inventaris sekolah ini dan catat Berita Acara Serah Terima (BAST) untuk membuka otorisasi aktivasi lisensi.
-                </p>
-                <div class="pt-1">
-                    <a
-                        href="{{ route('master.trainer-kits.index', ['school_id' => $license->school_id]) }}"
-                        class="inline-flex items-center gap-1.5 font-semibold text-amber-900 underline hover:text-amber-950"
-                    >
-                        <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
-                        <span>Buka Master Trainer Kit Sekolah untuk Catat BAST</span>
-                    </a>
-                </div>
-            </div>
-        </div>
-    @endif
+
 
     {{-- Primary Info Grid --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
