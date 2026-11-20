@@ -1,7 +1,30 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="space-y-6" x-data="{ registerModalOpen: false }">
+<div class="space-y-6" x-data="{
+    registerModalOpen: false,
+    serialNumber: '{{ old('serial_number', $suggestedSerialNumber) }}',
+    batchNumber: '{{ old('batch_number', $suggestedBatchNumber) }}',
+    modelName: 'Bitanic Trainer Kit v1.0',
+    hardwareRevision: 'rev1.2',
+    notes: '',
+    generateSerial() {
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        const year = new Date().getFullYear();
+        this.serialNumber = `BTK-${year}-${rand}`;
+    },
+    resetSerial() {
+        this.serialNumber = '{{ $suggestedSerialNumber }}';
+    },
+    closeModal() {
+        this.registerModalOpen = false;
+        this.resetSerial();
+        this.batchNumber = '{{ $suggestedBatchNumber }}';
+        this.modelName = 'Bitanic Trainer Kit v1.0';
+        this.hardwareRevision = 'rev1.2';
+        this.notes = '';
+    }
+}">
     <!-- Breadcrumb & Page Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -26,7 +49,7 @@
                 class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-[#0c3c26] text-white hover:bg-[#092d1c] shadow-xs shadow-[#0c3c26]/20 transition-colors cursor-pointer"
             >
                 <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>+ Daftarkan Unit</span>
+                <span>Daftarkan Unit</span>
             </button>
         </div>
     </div>
@@ -103,25 +126,6 @@
         </div>
     </div>
 
-    <!-- Explanatory note on overlapping KPIs & Status Lifecycle Breakdown -->
-    <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-xl text-xs text-slate-600 flex flex-col md:flex-row md:items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-            <i data-lucide="info" class="w-4 h-4 text-slate-400 shrink-0"></i>
-            <span>
-                <strong>Catatan Bisnis:</strong> Metrik unit milik sekolah dan workstation merupakan metrik operasional non-disjoint (mencakup unit terjual, terpasang, dan aktif).
-            </span>
-        </div>
-        <div class="flex items-center gap-3 text-[11px] font-mono font-tabular shrink-0 text-slate-500">
-            <span>Status Lifecycle:</span>
-            <span>Pabrik: {{ $registeredStockCount }}</span>
-            <span>&bull;</span>
-            <span>Terjual: {{ $soldCount }}</span>
-            <span>&bull;</span>
-            <span>Ditugaskan: {{ $assignedCount }}</span>
-            <span>&bull;</span>
-            <span class="text-emerald-700 font-semibold">Aktif: {{ $activatedCount }}</span>
-        </div>
-    </div>
 
     <!-- Operational Filter Tabs -->
     <div class="flex items-center gap-1.5 border-b border-slate-200 overflow-x-auto pb-1">
@@ -436,7 +440,7 @@
         role="dialog"
         aria-modal="true"
     >
-        <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity" @click="registerModalOpen = false"></div>
+        <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity" @click="closeModal()"></div>
 
         <div class="flex min-h-full items-center justify-center p-4">
             <div class="relative bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
@@ -445,7 +449,7 @@
                         <i data-lucide="cpu" class="w-5 h-5 text-[#0c3c26]"></i>
                         <h3 class="text-sm font-bold text-slate-900">Daftarkan Nomor Seri Unit Baru</h3>
                     </div>
-                    <button type="button" @click="registerModalOpen = false" class="text-slate-400 hover:text-slate-600">
+                    <button type="button" @click="closeModal()" class="text-slate-400 hover:text-slate-600">
                         <i data-lucide="x" class="w-5 h-5"></i>
                     </button>
                 </div>
@@ -454,17 +458,42 @@
                     @csrf
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">
-                            Nomor Seri (Serial Number) <span class="text-rose-500">*</span>
-                        </label>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-semibold text-slate-700">
+                                Nomor Seri (Serial Number) <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium border border-emerald-200">
+                                    Otomatis
+                                </span>
+                                <button
+                                    type="button"
+                                    @click="generateSerial()"
+                                    class="text-[11px] text-[#0c3c26] hover:text-[#092d1c] font-medium flex items-center gap-1 hover:underline cursor-pointer"
+                                    title="Generate nomor acak baru"
+                                >
+                                    <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                                    <span>Acak Nomor</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="resetSerial()"
+                                    class="text-[11px] text-slate-500 hover:text-slate-700 font-medium flex items-center gap-1 hover:underline cursor-pointer"
+                                    title="Kembalikan ke nomor urut sistem"
+                                >
+                                    <span>Reset Urutan</span>
+                                </button>
+                            </div>
+                        </div>
                         <input
                             type="text"
                             name="serial_number"
+                            x-model="serialNumber"
                             required
-                            placeholder="Contoh: BTK-2026-0007"
+                            placeholder="Contoh: {{ $suggestedSerialNumber }}"
                             class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 font-mono focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
                         >
-                        <p class="text-[11px] text-slate-400 mt-1">Nomor seri unik yang tertera pada casing fisik trainer kit.</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Nomor seri unik per 1 unit fisik trainer kit. Terisi otomatis sesuai urutan sistem atau dapat diubah manual.</p>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
@@ -473,7 +502,7 @@
                             <input
                                 type="text"
                                 name="model_name"
-                                value="Bitanic Trainer Kit v1.0"
+                                x-model="modelName"
                                 class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
                             >
                         </div>
@@ -482,7 +511,7 @@
                             <input
                                 type="text"
                                 name="hardware_revision"
-                                value="rev1.2"
+                                x-model="hardwareRevision"
                                 placeholder="rev1.0 / rev1.2"
                                 class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 font-mono focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
                             >
@@ -490,19 +519,27 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Batch Produksi</label>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-semibold text-slate-700">Nomor Batch Produksi</label>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">
+                                Opsional / Otomatis Kuartal
+                            </span>
+                        </div>
                         <input
                             type="text"
                             name="batch_number"
-                            placeholder="Contoh: BATCH-2026-Q1"
+                            x-model="batchNumber"
+                            placeholder="Contoh: {{ $suggestedBatchNumber }}"
                             class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 font-mono focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
                         >
+                        <p class="text-[11px] text-slate-400 mt-1">Grup gelombang perakitan/QC (otomatis kuartal berjalan, opsional).</p>
                     </div>
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan (Opsional)</label>
                         <textarea
                             name="notes"
+                            x-model="notes"
                             rows="2"
                             placeholder="Catatan inspeksi QC pabrik atau perakitan..."
                             class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
@@ -512,7 +549,7 @@
                     <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                         <button
                             type="button"
-                            @click="registerModalOpen = false"
+                            @click="closeModal()"
                             class="px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors"
                         >
                             Batal

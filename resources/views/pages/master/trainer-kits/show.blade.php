@@ -6,7 +6,6 @@
     x-data="{
         editModalOpen: false,
         saleModalOpen: false,
-        assignModalOpen: false,
         activateModalOpen: false,
         handoverModalOpen: false,
         warrantyModalOpen: false
@@ -195,21 +194,13 @@
                         <i data-lucide="building-2" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h4 class="text-xs font-bold text-blue-900">Dimiliki oleh {{ $inventory->school?->name }} (Menunggu Penempatan Meja)</h4>
+                        <h4 class="text-xs font-bold text-blue-900">Dimiliki oleh {{ $inventory->school?->name }} (Menunggu Serah Terima Fisik)</h4>
                         <p class="text-xs text-blue-800/90 mt-0.5 leading-relaxed">
-                            Unit telah sah dimiliki sekolah. Hubungkan alat ini ke titik Meja Praktikum (Stasiun IoT) di lab sekolah dan catat dokumen BAST fisik saat barang diterima di sekolah.
+                            Unit telah sah dimiliki sekolah. Pengaitan boks fisik ke meja praktikum dikelola oleh Admin Sekolah di menu Laboratorium. Langkah Superuser berikutnya adalah mencatat BAST serah terima fisik saat barang tiba di sekolah.
                         </p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                        type="button"
-                        @click="assignModalOpen = true"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 shadow-2xs transition-colors cursor-pointer"
-                    >
-                        <i data-lucide="layout-grid" class="w-4 h-4"></i>
-                        <span>Hubungkan ke Meja Lab</span>
-                    </button>
                     @if(! $inventory->handover_date)
                         <button
                             type="button"
@@ -232,7 +223,7 @@
                     <div>
                         <h4 class="text-xs font-bold text-indigo-900">Terpasang di Meja: {{ $inventory->device?->name }} ({{ $inventory->device?->code }})</h4>
                         <p class="text-xs text-indigo-800/90 mt-0.5 leading-relaxed">
-                            Hardware telah dialokasikan ke meja praktikum. Pastikan BAST fisik telah tercatat (untuk memicu garansi 1 tahun), lalu lakukan aktivasi unit untuk memulai operasional praktikum.
+                            Hardware telah dialokasikan ke meja praktikum oleh pihak sekolah. Pastikan BAST fisik telah tercatat untuk memicu garansi 1 tahun, lalu lakukan aktivasi unit untuk memulai operasional praktikum.
                         </p>
                     </div>
                 </div>
@@ -254,14 +245,6 @@
                     >
                         <i data-lucide="check-circle-2" class="w-4 h-4"></i>
                         <span>Aktivasi Operasional</span>
-                    </button>
-                    <button
-                        type="button"
-                        @click="assignModalOpen = true"
-                        class="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-                    >
-                        <i data-lucide="repeat" class="w-3.5 h-3.5 text-slate-400"></i>
-                        <span>Pindah Meja</span>
                     </button>
                 </div>
             </div>
@@ -285,14 +268,6 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                        type="button"
-                        @click="assignModalOpen = true"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-                    >
-                        <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-slate-400"></i>
-                        <span>Ubah Meja Lab</span>
-                    </button>
                     @if($inventory->handover_date)
                         <button
                             type="button"
@@ -616,9 +591,9 @@
                 @else
                     <div class="text-center py-6 text-xs text-slate-500 space-y-2">
                         <i data-lucide="layout-grid" class="w-8 h-8 mx-auto text-slate-300"></i>
-                        <p class="font-medium text-slate-700">Belum Terkait ke Workstation IoT</p>
-                        <p class="text-slate-400 text-[11px] max-w-sm mx-auto">
-                            Unit nomor seri ini belum dipasangkan dengan perangkat workstation sekolah untuk pengiriman telemetri praktikum.
+                        <p class="font-medium text-slate-700">Belum Terpasang di Meja Praktikum</p>
+                        <p class="text-slate-400 text-[11px] max-w-sm mx-auto leading-relaxed">
+                            Boks fisik ini belum dialokasikan ke nomor meja praktikum oleh pihak sekolah. Admin Sekolah atau Guru Lab dapat menghubungkannya langsung ke meja lab melalui menu <strong>Laboratorium / Trainer Kit</strong>.
                         </p>
                     </div>
                 @endif
@@ -854,73 +829,7 @@
         </div>
     </div>
 
-    <!-- Assign Workstation / Meja Lab Modal -->
-    <div x-show="assignModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-        <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity" @click="assignModalOpen = false"></div>
-        <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="layout-grid" class="w-5 h-5 text-indigo-600"></i>
-                        <h3 class="text-sm font-bold text-slate-900">Hubungkan ke Meja Lab (Workstation)</h3>
-                    </div>
-                    <button type="button" @click="assignModalOpen = false" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
 
-                <!-- Recipient School Context Banner -->
-                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                    <span class="text-slate-400 block text-[11px]">Sekolah Penerima Unit:</span>
-                    <div class="font-bold text-slate-900 mt-0.5">{{ $inventory->school?->name ?? 'Belum Ditentukan' }}</div>
-                    <div class="text-[11px] text-slate-500 font-mono mt-0.5">
-                        NPSN: {{ $inventory->school?->npsn ?? '—' }} • {{ $inventory->school?->city ?? '—' }}
-                    </div>
-                </div>
-
-                <form method="POST" action="{{ route('master.trainer-kits.assign', $inventory) }}" class="space-y-3.5">
-                    @csrf
-
-                    @if($availableDevices->isEmpty())
-                        <div class="p-3.5 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs space-y-1.5">
-                            <div class="flex items-center gap-2 font-semibold">
-                                <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 shrink-0"></i>
-                                <span>Belum Ada Stasiun Meja Lab Terdaftar</span>
-                            </div>
-                            <p class="text-[11px] text-amber-800 leading-relaxed">
-                                Sekolah ini belum memiliki data stasiun meja praktikum (perangkat IoT di tabel devices). Meja praktikum dapat didaftarkan terlebih dahulu di menu <strong>Laboratorium &amp; Meja Praktikum</strong> sekolah tersebut.
-                            </p>
-                        </div>
-                    @else
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                Pilih Meja Praktikum Lab (Stasiun IoT)
-                            </label>
-                            <select
-                                name="device_id"
-                                class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 focus:bg-white focus:border-indigo-500 transition-colors"
-                            >
-                                <option value="">-- Lepas Pengaitan (Tidak Terpasang di Meja) --</option>
-                                @foreach($availableDevices as $dev)
-                                    <option value="{{ $dev->id }}" {{ $inventory->device_id === $dev->id ? 'selected' : '' }}>
-                                        {{ $dev->name }} ({{ $dev->code }}) — {{ $dev->bench_location ?? 'Meja Lab' }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <p class="text-[11px] text-slate-400 mt-1.5">
-                                Hanya stasiun meja lab yang terdaftar pada sekolah penerima yang dapat dipilih.
-                            </p>
-                        </div>
-                    @endif
-
-                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-                        <button type="button" @click="assignModalOpen = false" class="px-3.5 py-2 text-xs font-medium text-slate-600 rounded-xl border border-slate-200 hover:bg-slate-50">Batal</button>
-                        <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700">Simpan Pengaitan</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
 
     <!-- Activation Confirmation Modal -->
     <div x-show="activateModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
