@@ -40,6 +40,8 @@
 
 {{-- Real-Time System Clock (Outside Floating Sidebar - Desktop Only) --}}
 <div
+    id="bitanic-desktop-clock"
+    data-turbo-permanent
     x-data="{
         timeString: '',
         dateString: '',
@@ -98,23 +100,23 @@
     x-init="initClock()"
     x-on:unmount.window="destroyClock()"
     :class="sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'"
-    class="hidden lg:flex fixed z-40 left-3 top-3 h-16 items-center justify-center bg-white border border-slate-200/90 rounded-2xl shadow-xs transition-all duration-200 ease-in-out px-3 select-none"
+    class="hidden lg:flex fixed z-40 left-3 top-3 h-16 items-center justify-center bg-white border border-slate-200/90 rounded-2xl shadow-xs transition-[width] duration-200 ease-in-out px-3 select-none"
     role="timer"
     aria-label="Waktu dan tanggal sistem real-time (WIB)"
 >
     <!-- Expanded Clock Display -->
     <div x-show="!sidebarCollapsed" class="flex flex-col items-center justify-center text-center">
         <div class="flex items-baseline gap-1.5 justify-center">
-            <span class="font-mono text-base font-bold tracking-tight text-slate-800 font-tabular" x-text="timeString">--:--:--</span>
+            <span class="font-mono text-base font-bold tracking-tight text-slate-800 font-tabular" x-text="timeString">{{ now()->timezone('Asia/Jakarta')->format('H:i:s') }}</span>
             <span class="text-[11px] font-semibold text-slate-500 tracking-wide">WIB</span>
         </div>
-        <span class="text-xs font-medium text-slate-500 tracking-normal mt-0.5" x-text="dateString">---------</span>
+        <span class="text-xs font-medium text-slate-500 tracking-normal mt-0.5" x-text="dateString">{{ now()->timezone('Asia/Jakarta')->locale('id')->isoFormat('dddd, D MMMM YYYY') }}</span>
     </div>
 
     <!-- Collapsed Clock Display -->
     <div x-show="sidebarCollapsed" class="flex flex-col items-center justify-center text-center">
-        <span class="font-mono text-xs font-bold tracking-tight text-slate-800 font-tabular" x-text="timeString ? timeString.substring(0, 5) : '--:--'">--:--</span>
-        <span class="text-[10px] font-medium text-slate-500 leading-tight" x-text="shortDateString">-- ---</span>
+        <span class="font-mono text-xs font-bold tracking-tight text-slate-800 font-tabular" x-text="timeString ? timeString.substring(0, 5) : '{{ now()->timezone('Asia/Jakarta')->format('H:i') }}'">{{ now()->timezone('Asia/Jakarta')->format('H:i') }}</span>
+        <span class="text-[10px] font-medium text-slate-500 leading-tight" x-text="shortDateString">{{ now()->timezone('Asia/Jakarta')->locale('id')->isoFormat('D MMM') }}</span>
         <span class="text-[9px] font-bold text-slate-400 tracking-wider">WIB</span>
     </div>
 </div>
@@ -136,12 +138,13 @@
 <!-- Floating Rounded Collapsible Sidebar -->
 <aside
     id="app-sidebar"
+    data-turbo-permanent
     :class="[
         sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
         sidebarCollapsed ? 'lg:w-20' : 'lg:w-64',
         'w-72'
     ]"
-    class="fixed z-40 bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between transition-all duration-200 ease-in-out
+    class="fixed z-40 bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between transition-[width] duration-200 ease-in-out
            inset-y-0 left-0 lg:inset-y-auto lg:top-[5.25rem] lg:bottom-3 lg:left-3 lg:h-[calc(100vh-6rem)] lg:rounded-2xl overflow-hidden"
     role="navigation"
     aria-label="Navigasi utama Bitanic"
@@ -599,17 +602,15 @@
             </div>
 
             @if(Auth::check())
-                <form method="POST" action="{{ route('logout') }}" class="shrink-0">
-                    @csrf
-                    <button
-                        type="submit"
-                        class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                        title="Keluar"
-                        aria-label="Keluar dari Bitanic"
-                    >
-                        <i data-lucide="log-out" class="w-4 h-4"></i>
-                    </button>
-                </form>
+                <button
+                    type="button"
+                    @click.stop="showLogoutModal = true"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0 cursor-pointer"
+                    title="Keluar"
+                    aria-label="Keluar dari Bitanic"
+                >
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
             @else
                 <a
                     href="{{ url('/login') }}"
@@ -632,17 +633,15 @@
             </div>
 
             @if(Auth::check())
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button
-                        type="submit"
-                        class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                        title="Keluar"
-                        aria-label="Keluar dari Bitanic"
-                    >
-                        <i data-lucide="log-out" class="w-4 h-4"></i>
-                    </button>
-                </form>
+                <button
+                    type="button"
+                    @click.stop="showLogoutModal = true"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                    title="Keluar"
+                    aria-label="Keluar dari Bitanic"
+                >
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
             @else
                 <a
                     href="{{ url('/login') }}"
@@ -656,3 +655,82 @@
         </div>
     </div>
 </aside>
+
+@auth
+    <!-- Modal: Konfirmasi Keluar -->
+    <div
+        x-show="showLogoutModal"
+        x-cloak
+        class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="logout-modal-title"
+        @click.self="showLogoutModal = false"
+        x-effect="if (showLogoutModal) { $nextTick(() => { $refs.cancelButton?.focus(); if (window.createIcons && window.lucideIcons) window.createIcons({ icons: window.lucideIcons }); }); }"
+        x-transition:enter="transition ease-out duration-200"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-150"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+    >
+        <div
+            class="relative bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200"
+            @click.outside="showLogoutModal = false"
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 scale-100"
+            x-transition:leave-end="opacity-0 scale-95"
+        >
+            <!-- Tombol Tutup (X) -->
+            <button
+                type="button"
+                @click="showLogoutModal = false"
+                class="absolute top-4 right-4 sm:top-5 sm:right-5 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-300"
+                title="Tutup"
+                aria-label="Tutup dialog konfirmasi"
+            >
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Header Konten: Ikon + Judul + Deskripsi -->
+            <div class="flex items-start gap-4 pr-6 sm:pr-8">
+                <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 border border-rose-100/80 shadow-2xs">
+                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <h3 id="logout-modal-title" class="font-bold text-slate-900 text-base leading-snug">
+                        Konfirmasi Keluar
+                    </h3>
+                    <p class="text-xs sm:text-[13px] text-slate-500 mt-1.5 leading-relaxed">
+                        Apakah Anda yakin ingin keluar dari sistem Bitanic? Sesi aktif Anda akan diakhiri dan Anda perlu masuk kembali untuk mengakses stasiun kerja praktikum.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Baris Tombol Aksi -->
+            <div class="mt-6 flex items-center justify-end gap-3 sm:gap-3.5">
+                <button
+                    type="button"
+                    x-ref="cancelButton"
+                    @click="showLogoutModal = false"
+                    class="min-h-[42px] px-4.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition-colors shadow-2xs focus:outline-none focus:ring-2 focus:ring-slate-300 cursor-pointer inline-flex items-center justify-center"
+                >
+                    Batal
+                </button>
+                <form method="POST" action="{{ route('logout') }}" class="inline-flex m-0 p-0" data-turbo="false">
+                    @csrf
+                    <button
+                        type="submit"
+                        class="min-h-[42px] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 transition-colors shadow-2xs focus:outline-none focus:ring-2 focus:ring-rose-500/40 cursor-pointer inline-flex items-center justify-center gap-2"
+                    >
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>Ya, Keluar</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+@endauth

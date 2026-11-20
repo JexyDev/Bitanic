@@ -117,23 +117,51 @@
 
     {{-- Filter & Search Toolbar --}}
     <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-3">
-        <form method="GET" action="{{ route('master.licenses.index') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+        <form
+            method="GET"
+            action="{{ route('master.licenses.index') }}"
+            data-turbo-frame="licenses_table"
+            data-turbo-action="advance"
+            x-data="{
+                search: '{{ addslashes($search ?? '') }}',
+                isSearching: false
+            }"
+            @turbo:submit-start.window="isSearching = true"
+            @turbo:submit-end.window="isSearching = false"
+            class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center"
+        >
             <div class="sm:col-span-6 relative">
-                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                <i data-lucide="search" x-show="!isSearching" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                <svg x-show="isSearching" x-cloak class="w-4 h-4 text-emerald-600 animate-spin absolute left-3 top-2.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
                 <input
                     type="text"
                     name="search"
+                    x-model="search"
+                    @input.debounce.250ms="$el.form.requestSubmit()"
                     value="{{ $search }}"
-                    placeholder="Cari nomor lisensi, NPSN, atau nama sekolah..."
-                    class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
+                    placeholder="Cari nomor lisensi, NPSN, nama sekolah, wilayah..."
+                    class="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
                 >
+                <button
+                    type="button"
+                    x-show="search && search.length > 0"
+                    x-cloak
+                    @click="search = ''; $nextTick(() => { $el.form.requestSubmit(); })"
+                    class="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
+                    title="Bersihkan pencarian"
+                >
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
             </div>
 
             <div class="sm:col-span-3">
                 <select
                     name="status"
                     class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
-                    onchange="this.form.submit()"
+                    onchange="this.form.requestSubmit()"
                 >
                     <option value="">Semua Status Lisensi</option>
                     <option value="active" {{ $statusFilter === 'active' ? 'selected' : '' }}>Lisensi Aktif</option>
@@ -150,26 +178,17 @@
                         name="unentitled_only"
                         value="1"
                         {{ $unentitledOnly ? 'checked' : '' }}
-                        onchange="this.form.submit()"
+                        onchange="this.form.requestSubmit()"
                         class="rounded border-slate-300 text-[#0c3c26] focus:ring-[#0c3c26]"
                     >
                     <span>Tanpa Hak Aktif</span>
                 </label>
-
-                @if($search || $statusFilter || $unentitledOnly)
-                    <a
-                        href="{{ route('master.licenses.index') }}"
-                        class="px-2.5 py-1.5 text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
-                        title="Reset Filter"
-                    >
-                        Reset
-                    </a>
-                @endif
             </div>
         </form>
     </div>
 
     {{-- Licenses Table (Rooted in School Directory) --}}
+    <turbo-frame id="licenses_table" target="_top">
     <div class="bg-white rounded-xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs text-slate-600">
@@ -192,7 +211,20 @@
                         <tr id="school-license-row-{{ $school->id }}" class="hover:bg-slate-50/60 transition-colors">
                             {{-- Sekolah / NPSN --}}
                             <td class="py-3.5 px-4">
-                                <div class="font-medium text-slate-900">{{ $school->name }}</div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-medium text-slate-900">{{ $school->name }}</span>
+                                    @if(($school->trainer_kit_inventories_count ?? 0) > 0)
+                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200" title="{{ $school->trainer_kit_inventories_count }} unit Trainer Kit terdaftar">
+                                            <i data-lucide="cpu" class="w-3 h-3 text-emerald-600"></i>
+                                            <span>{{ $school->trainer_kit_inventories_count }} Kit</span>
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-50 text-slate-500 border border-slate-200" title="0 unit Trainer Kit terdaftar di inventaris">
+                                            <i data-lucide="cpu" class="w-3 h-3 text-slate-400"></i>
+                                            <span>0 Kit</span>
+                                        </span>
+                                    @endif
+                                </div>
                                 <div class="text-[11px] text-slate-400 font-mono mt-0.5">
                                     NPSN: {{ $school->npsn ?: '—' }} &bull; {{ $school->regencyRelation->name ?? $school->city ?? 'Wilayah —' }}
                                 </div>
@@ -275,13 +307,24 @@
                             <td class="py-3.5 px-4 text-right whitespace-nowrap">
                                 @if($lic)
                                     @if($lic->terms->isEmpty())
-                                        <a
-                                            href="{{ route('master.licenses.show', $lic) }}"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition-colors"
-                                        >
-                                            <span>Aktivasi</span>
-                                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-                                        </a>
+                                        @if(($school->trainer_kit_inventories_count ?? 0) === 0)
+                                            <a
+                                                href="{{ route('master.licenses.show', $lic) }}"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-500 hover:bg-slate-100 transition-colors"
+                                                title="Sekolah belum memiliki Trainer Kit terdaftar (Aktivasi terkunci)"
+                                            >
+                                                <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400"></i>
+                                                <span>Aktivasi</span>
+                                            </a>
+                                        @else
+                                            <a
+                                                href="{{ route('master.licenses.show', $lic) }}"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition-colors"
+                                            >
+                                                <span>Aktivasi</span>
+                                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                            </a>
+                                        @endif
                                     @elseif($lic->computed_status === 'expired')
                                         <a
                                             href="{{ route('master.licenses.show', $lic) }}"
@@ -334,6 +377,7 @@
             </div>
         @endif
     </div>
+    </turbo-frame>
 
     {{-- Modal: Inisialisasi Lisensi Sekolah --}}
     <div

@@ -87,6 +87,19 @@ class SchoolDistributionAndMasterUxTest extends TestCase
             'coordinate_verified_at' => null,
             'coordinate_verified_by' => null,
         ]);
+
+        $this->assignTrainerKit($this->schoolA, 'A01');
+        $this->assignTrainerKit($this->schoolB, 'B01');
+    }
+
+    protected function assignTrainerKit(School $school, string $suffix = '01'): TrainerKitInventory
+    {
+        return TrainerKitInventory::create([
+            'serial_number' => "BTK-{$school->id}-{$suffix}",
+            'model_name' => 'Bitanic Trainer Kit v1.0',
+            'status' => TrainerKitInventory::STATUS_SOLD,
+            'school_id' => $school->id,
+        ]);
     }
 
     public function test_superuser_can_view_partner_school_distribution_dashboard(): void
@@ -179,6 +192,7 @@ class SchoolDistributionAndMasterUxTest extends TestCase
         $licA = $initAction->execute($this->schoolA);
         $actAction->execute($licA, ['start_date' => Carbon::today()->subMonths(1)->toDateString()]);
 
+        $this->assignTrainerKit($schoolC);
         $licC = $initAction->execute($schoolC);
         $actAction->execute($licC, ['start_date' => Carbon::today()->subMonths(1)->toDateString()]);
 
@@ -230,6 +244,7 @@ class SchoolDistributionAndMasterUxTest extends TestCase
             'coordinate_verified_at' => now(),
             'coordinate_verified_by' => $this->superuser->id,
         ]);
+        $this->assignTrainerKit($schoolD);
         $licD = $initAction->execute($schoolD);
         $actAction->execute($licD, ['start_date' => Carbon::today()->subMonths(1)->toDateString()]);
 
@@ -334,6 +349,7 @@ class SchoolDistributionAndMasterUxTest extends TestCase
             'coordinate_verified_by' => $this->superuser->id,
         ]);
 
+        $this->assignTrainerKit($maliciousSchool);
         $lic = $initAction->execute($maliciousSchool);
         $actAction->execute($lic, ['start_date' => Carbon::today()->subMonths(1)->toDateString()]);
 
@@ -362,21 +378,25 @@ class SchoolDistributionAndMasterUxTest extends TestCase
 
         // State 3: Pending Future Term (School 3)
         $school3 = School::factory()->create(['name' => 'SMK State 3 Future Pending']);
+        $this->assignTrainerKit($school3);
         $lic3 = $initAction->execute($school3);
         $actAction->execute($lic3, ['start_date' => $today->copy()->addMonths(1)->toDateString()]);
 
         // State 4: Active Entitlement (School 4)
         $school4 = School::factory()->create(['name' => 'SMK State 4 Active Current']);
+        $this->assignTrainerKit($school4);
         $lic4 = $initAction->execute($school4);
         $actAction->execute($lic4, ['start_date' => $today->copy()->subMonths(2)->toDateString()]);
 
         // State 5: Expired Entitlement (School 5)
         $school5 = School::factory()->create(['name' => 'SMK State 5 Expired Past']);
+        $this->assignTrainerKit($school5);
         $lic5 = $initAction->execute($school5);
         $actAction->execute($lic5, ['start_date' => $today->copy()->subYears(2)->toDateString()]);
 
         // State 6: Expired with Future Renewal Gap (School 6)
         $school6 = School::factory()->create(['name' => 'SMK State 6 Renewal Gap']);
+        $this->assignTrainerKit($school6);
         $lic6 = $initAction->execute($school6);
         $actAction->execute($lic6, ['start_date' => $today->copy()->subYears(2)->toDateString()]);
         // Add future renewal starting next month
@@ -391,6 +411,7 @@ class SchoolDistributionAndMasterUxTest extends TestCase
 
         // State 7: Multiple Consecutive Renewals (School 7)
         $school7 = School::factory()->create(['name' => 'SMK State 7 Consecutive']);
+        $this->assignTrainerKit($school7);
         $lic7 = $initAction->execute($school7);
         $actAction->execute($lic7, ['start_date' => $today->copy()->subMonths(6)->toDateString()]);
         // Add consecutive renewal
@@ -678,9 +699,10 @@ class SchoolDistributionAndMasterUxTest extends TestCase
         $this->assertEquals(-6.938812, (float) $school->latitude);
         $this->assertEquals(106.921455, (float) $school->longitude);
         $this->assertEquals('manual_input', $school->coordinate_source);
-        // Under verified coordinates doctrine, new coordinates start unverified
-        $this->assertNull($school->coordinate_verified_at);
-        $this->assertNull($school->coordinate_verified_by);
+        // Under automated verified coordinates workflow, coordinates submitted by authorized superuser are automatically verified
+        $this->assertNotNull($school->coordinate_verified_at);
+        $this->assertEquals($this->superuser->id, $school->coordinate_verified_by);
+        $this->assertTrue($school->hasVerifiedCoordinates());
 
         // Update coordinates
         $resUpdate = $this->actingAs($this->superuser)->put(route('master.schools.update', $school), array_merge($payload, [
@@ -692,8 +714,56 @@ class SchoolDistributionAndMasterUxTest extends TestCase
         $school->refresh();
         $this->assertEquals(-6.950000, (float) $school->latitude);
         $this->assertEquals(106.930000, (float) $school->longitude);
-        // Still unverified
-        $this->assertNull($school->coordinate_verified_at);
-        $this->assertNull($school->coordinate_verified_by);
+        // Automatically verified upon update as well
+        $this->assertNotNull($school->coordinate_verified_at);
+        $this->assertEquals($this->superuser->id, $school->coordinate_verified_by);
+        $this->assertTrue($school->hasVerifiedCoordinates());
+    }
+
+    public function test_archived_inactive_schools_are_hidden_from_regions_map_and_kpis_by_default_and_can_be_revealed_via_filter(): void
+    {
+        $initAction = app(InitializeSchoolLicenseAction::class);
+        $actAction = app(ActivateFirstYearLicenseAction::class);
+
+        // School A: active
+        $licA = $initAction->execute($this->schoolA);
+        $actAction->execute($licA, ['start_date' => Carbon::today()->subMonths(1)->toDateString()]);
+
+        // School D: originally active with license and coordinates, then archived (inactive)
+        $schoolD = School::factory()->create([
+            'name' => 'SMKN 4 Arsip Nonaktif',
+            'slug' => 'smkn-4-arsip-nonaktif',
+            'npsn' => '88000004',
+            'province_code' => '32',
+            'regency_code' => '3202',
+            'district_code' => '320201',
+            'status' => 'active',
+            'latitude' => -6.955555,
+            'longitude' => 106.944444,
+            'coordinate_source' => 'manual_input',
+            'coordinate_verified_at' => now(),
+            'coordinate_verified_by' => $this->superuser->id,
+        ]);
+        $this->assignTrainerKit($schoolD);
+        $licD = $initAction->execute($schoolD);
+        $actAction->execute($licD, ['start_date' => Carbon::today()->subMonths(1)->toDateString()]);
+
+        // School D is now archived/deactivated
+        $schoolD->update(['status' => 'inactive']);
+
+        // 1. Default view: School D is hidden from map and list
+        $response = $this->actingAs($this->superuser)->get(route('master.regions.index'));
+        $response->assertOk();
+        $response->assertSee($this->schoolA->name);
+        $response->assertDontSee($schoolD->name);
+        $response->assertDontSee('-6.955555');
+
+        // 2. View with show_archived=1: School D is revealed
+        $resArchived = $this->actingAs($this->superuser)->get(route('master.regions.index', ['show_archived' => '1']));
+        $resArchived->assertOk();
+        $resArchived->assertSee($this->schoolA->name);
+        $resArchived->assertSee($schoolD->name);
+        $resArchived->assertSee('-6.955555');
+        $resArchived->assertSee('Termasuk Arsip');
     }
 }
