@@ -71,6 +71,12 @@ class TrainerKitManagerController extends Controller
                 ->get(['id', 'serial_number', 'model_name', 'status', 'device_id']);
         }
 
+        $inventoryStats = [
+            'total' => $availableInventories->count(),
+            'mounted' => $availableInventories->whereNotNull('device_id')->count(),
+            'unmounted' => $availableInventories->whereNull('device_id')->count(),
+        ];
+
         return view('pages.kits.trainer-kits', [
             'kits' => $kits,
             'schools' => $schools,
@@ -81,6 +87,7 @@ class TrainerKitManagerController extends Controller
             'canReboot' => $canReboot,
             'canRotateApiKey' => $canRotateApiKey,
             'availableInventories' => $availableInventories,
+            'inventoryStats' => $inventoryStats,
             'stats' => [
                 'total' => $totalCount,
                 'online' => $onlineCount,

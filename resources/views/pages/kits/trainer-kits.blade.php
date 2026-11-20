@@ -116,6 +116,31 @@
         </div>
     </div>
 
+    {{-- School Inventory Distribution Banner --}}
+    @if(!empty($canViewSensitiveMetadata) && !empty($inventoryStats['total']))
+        <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="p-2 rounded-lg bg-emerald-50 text-[#0c3c26] shrink-0">
+                    <i data-lucide="boxes" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h4 class="text-xs font-bold text-slate-900">Alokasi Boks Hardware Sekolah</h4>
+                    <p class="text-[11px] text-slate-500 mt-0.5">
+                        Total Aset Fisik: <span class="font-semibold text-slate-800 font-tabular">{{ $inventoryStats['total'] }} unit boks</span>
+                        &bull; Terpasang di Meja: <span class="font-semibold text-emerald-700 font-tabular">{{ $inventoryStats['mounted'] }} unit</span>
+                        &bull; Cadangan/Di Gudang: <span class="font-semibold text-amber-700 font-tabular">{{ $inventoryStats['unmounted'] }} unit</span>
+                    </p>
+                </div>
+            </div>
+            @if(!empty($inventoryStats['unmounted']) && !empty($canManageKits))
+                <div class="text-[11px] text-amber-800 bg-amber-50/90 border border-amber-200/80 px-2.5 py-1 rounded-lg shrink-0 flex items-center gap-1.5 font-medium">
+                    <i data-lucide="info" class="w-3.5 h-3.5 text-amber-600"></i>
+                    <span>Tersedia {{ $inventoryStats['unmounted'] }} unit boks siap dipasang ke meja kosong</span>
+                </div>
+            @endif
+        </div>
+    @endif
+
     {{-- Fleet Device Grid --}}
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         @forelse($kits as $kit)
@@ -182,11 +207,22 @@
                                     @endif
                                 </div>
                             @else
-                                <div class="mt-1">
+                                <div class="mt-1 flex flex-wrap items-center gap-1.5">
                                     <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 italic">
                                         <i data-lucide="package-open" class="w-3.5 h-3.5 text-slate-300"></i>
-                                        <span>Belum ada boks hardware terpasang</span>
+                                        <span>Belum ada boks hardware</span>
                                     </span>
+                                    @if(!empty($canManageKits))
+                                        <button
+                                            type="button"
+                                            @click="showBindKit = true"
+                                            class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0c3c26] hover:text-[#082819] hover:underline cursor-pointer"
+                                            title="Pilih boks fisik untuk meja ini"
+                                        >
+                                            <i data-lucide="plus-circle" class="w-3 h-3"></i>
+                                            <span>Pasang Boks</span>
+                                        </button>
+                                    @endif
                                 </div>
                             @endif
                             @if(!empty($isSuperuser) && $kit->school)
