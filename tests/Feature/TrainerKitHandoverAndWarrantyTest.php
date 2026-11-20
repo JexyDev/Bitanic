@@ -761,4 +761,32 @@ class TrainerKitHandoverAndWarrantyTest extends TestCase
         $this->assertSame($initialStartDate, $school->license->start_date->toDateString());
         $this->assertCount(1, $school->license->terms);
     }
+
+    public function test_superuser_sees_suggested_bast_number_and_can_submit_with_auto_generated_bast(): void
+    {
+        $kit = TrainerKitInventory::create([
+            'serial_number' => 'BTK-2026-AUTO-BAST',
+            'model_name' => 'Trainer Kit Auto',
+            'status' => TrainerKitInventory::STATUS_SOLD,
+            'school_id' => $this->schoolA->id,
+        ]);
+
+        $viewResponse = $this->actingAs($this->superuser)->get(route('master.trainer-kits.show', $kit));
+        $viewResponse->assertOk();
+        $viewResponse->assertViewHas('suggestedBastNumber');
+
+        $suggested = $viewResponse->viewData('suggestedBastNumber');
+        $this->assertStringStartsWith('BAST/' . now()->year . '/', $suggested);
+
+        // Submit without bast_number key to verify controller auto-fallback
+        $handoverResponse = $this->actingAs($this->superuser)->post(route('master.trainer-kits.handover', $kit), [
+            'handover_date' => Carbon::today()->subDay()->toDateString(),
+            'recipient_name' => 'Kepala Lab Otomatis',
+        ]);
+
+        $handoverResponse->assertRedirect(route('master.trainer-kits.show', $kit));
+        $handover = TrainerKitHandover::where('inventory_id', $kit->id)->first();
+        $this->assertNotNull($handover);
+        $this->assertSame($suggested, $handover->bast_number);
+    }
 }

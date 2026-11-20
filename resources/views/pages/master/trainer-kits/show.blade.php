@@ -111,11 +111,10 @@
             @php
                 $isRegistered = true;
                 $isSold = in_array($inventory->status, ['sold', 'assigned', 'activated'], true) || !empty($inventory->school_id);
-                $isAssigned = in_array($inventory->status, ['assigned', 'activated'], true) || !empty($inventory->device_id);
                 $hasHandover = !empty($inventory->handover_date);
                 $isActivated = $inventory->status === 'activated';
             @endphp
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <!-- Step 1: Registrasi Pabrik -->
                 <div class="p-3 rounded-xl border {{ $isRegistered ? 'bg-slate-50 border-slate-300 text-slate-800' : 'bg-slate-50/50 border-slate-200 text-slate-400' }}">
                     <div class="flex items-center gap-1.5 text-xs font-semibold">
@@ -136,25 +135,14 @@
                     </p>
                 </div>
 
-                <!-- Step 3: Meja Lab (Workstation) -->
-                <div class="p-3 rounded-xl border {{ $isAssigned ? 'bg-indigo-50/70 border-indigo-200 text-indigo-900' : 'bg-slate-50/50 border-slate-200 text-slate-400' }}">
+                <!-- Step 3: BAST & Garansi -->
+                <div class="p-3 rounded-xl border {{ $hasHandover ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-slate-50/50 border-slate-200 text-slate-400' }}">
                     <div class="flex items-center gap-1.5 text-xs font-semibold">
-                        <i data-lucide="{{ $isAssigned ? 'check' : 'circle' }}" class="w-3.5 h-3.5 {{ $isAssigned ? 'text-indigo-600' : 'text-slate-300' }}"></i>
-                        <span>3. Meja Lab IoT</span>
+                        <i data-lucide="{{ $hasHandover ? 'check' : 'circle' }}" class="w-3.5 h-3.5 {{ $hasHandover ? 'text-emerald-600' : 'text-slate-300' }}"></i>
+                        <span>3. BAST &amp; Garansi</span>
                     </div>
-                    <p class="text-[11px] {{ $isAssigned ? 'text-indigo-700 font-mono font-medium' : 'text-slate-400' }} mt-0.5 truncate">
-                        {{ $inventory->device ? $inventory->device->name . ' (' . $inventory->device->code . ')' : 'Belum dipasang' }}
-                    </p>
-                </div>
-
-                <!-- Step 4: BAST & Operasional -->
-                <div class="p-3 rounded-xl border {{ $isActivated ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-slate-50/50 border-slate-200 text-slate-400' }}">
-                    <div class="flex items-center gap-1.5 text-xs font-semibold">
-                        <i data-lucide="{{ $isActivated ? 'check' : 'circle' }}" class="w-3.5 h-3.5 {{ $isActivated ? 'text-emerald-600' : 'text-slate-300' }}"></i>
-                        <span>4. BAST &amp; Operasional</span>
-                    </div>
-                    <p class="text-[11px] {{ $isActivated ? 'text-emerald-700 font-medium' : 'text-slate-400' }} mt-0.5">
-                        {{ $isActivated ? 'Aktif pembelajaran' : ($hasHandover ? 'BAST siap / belum aktif' : 'Menunggu BAST') }}
+                    <p class="text-[11px] {{ $hasHandover ? 'text-emerald-700 font-medium' : 'text-slate-400' }} mt-0.5">
+                        {{ $hasHandover ? ($isActivated ? 'Garansi aktif & unit beroperasi' : 'Garansi aktif 1 tahun') : 'Menunggu serah terima' }}
                     </p>
                 </div>
             </div>
@@ -544,60 +532,6 @@
                 @endif
             </div>
 
-            <!-- Linked Workstation Device Card -->
-            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div class="flex items-center gap-2 text-slate-900 font-bold text-sm">
-                        <i data-lucide="radio" class="w-4 h-4 text-indigo-600"></i>
-                        <span>Workstation IoT Sekolah</span>
-                    </div>
-                </div>
-
-                @if($inventory->device)
-                    <div class="p-4 rounded-xl border border-indigo-100 bg-indigo-50/30 space-y-3 text-xs">
-                        <div class="flex items-start justify-between">
-                            <div>
-                                <span class="text-indigo-600 text-[11px] font-semibold uppercase tracking-wider block">Workstation Terikat</span>
-                                <h4 class="text-sm font-bold text-slate-900 mt-0.5">{{ $inventory->device->name }}</h4>
-                                <span class="text-slate-500 font-mono text-[11px]">Kode: {{ $inventory->device->code }} • Lokasi: {{ $inventory->device->bench_location ?? 'Meja Praktikum' }}</span>
-                            </div>
-                            <div class="text-right">
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $inventory->device->is_active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200' }}">
-                                    {{ $inventory->device->is_active ? 'Workstation Aktif' : 'Workstation Nonaktif' }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 border-t border-indigo-100/60 text-[11px]">
-                            <div>
-                                <span class="text-slate-400 block">Protokol</span>
-                                <span class="font-mono text-slate-700">{{ $inventory->device->protocol ?? 'Modbus RS485' }}</span>
-                            </div>
-                            <div>
-                                <span class="text-slate-400 block">Firmware</span>
-                                <span class="font-mono text-slate-700">{{ $inventory->device->firmware_version ?? 'v1.0.0' }}</span>
-                            </div>
-                            <div>
-                                <span class="text-slate-400 block">Telemetri Terakhir</span>
-                                <span class="font-tabular text-slate-700">{{ $inventory->device->last_seen_at?->diffForHumans() ?? 'Belum ada transmisi' }}</span>
-                            </div>
-                        </div>
-
-                        <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200/60 text-[11px] text-amber-800 flex items-center gap-2">
-                            <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 text-amber-600"></i>
-                            <span>Aktivasi unit di platform merupakan registrasi administratif kesiapan perangkat. Kontrol downlink aktuator fisik tetap disimulasikan hingga konfirmasi ACK firmware diverifikasi.</span>
-                        </div>
-                    </div>
-                @else
-                    <div class="text-center py-6 text-xs text-slate-500 space-y-2">
-                        <i data-lucide="layout-grid" class="w-8 h-8 mx-auto text-slate-300"></i>
-                        <p class="font-medium text-slate-700">Belum Terpasang di Meja Praktikum</p>
-                        <p class="text-slate-400 text-[11px] max-w-sm mx-auto leading-relaxed">
-                            Boks fisik ini belum dialokasikan ke nomor meja praktikum oleh pihak sekolah. Admin Sekolah atau Guru Lab dapat menghubungkannya langsung ke meja lab melalui menu <strong>Laboratorium / Trainer Kit</strong>.
-                        </p>
-                    </div>
-                @endif
-            </div>
         </div>
 
         <!-- Col 3: Lifecycle Audit Trail Timeline -->
@@ -788,16 +722,21 @@
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">
-                                No. Referensi Transaksi / PO <span class="text-rose-500">*</span>
-                            </label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-semibold text-slate-700">
+                                    No. Referensi Transaksi / PO <span class="text-rose-500">*</span>
+                                </label>
+                                <span class="text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-1.5 py-0.5 rounded-md">Otomatis</span>
+                            </div>
                             <input
                                 type="text"
                                 name="sale_reference"
                                 required
+                                value="{{ old('sale_reference', $suggestedSaleReference) }}"
                                 placeholder="Contoh: PO-2026-0042 / BAST-SMK"
-                                class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 font-mono"
+                                class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 font-mono focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                             >
+                            <span class="text-[10px] text-slate-400 mt-1 block">Nomor PO otomatis dibuat sistem. Dapat disesuaikan bila perlu.</span>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Transaksi</label>
@@ -906,16 +845,21 @@
                     @csrf
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">
-                            Nomor Berita Acara Serah Terima (BAST) <span class="text-rose-500">*</span>
-                        </label>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-semibold text-slate-700">
+                                Nomor Berita Acara Serah Terima (BAST) <span class="text-rose-500">*</span>
+                            </label>
+                            <span class="text-[10px] font-medium text-amber-800 bg-amber-50 border border-amber-200/60 px-1.5 py-0.5 rounded-md">Otomatis</span>
+                        </div>
                         <input
                             type="text"
                             name="bast_number"
                             required
-                            placeholder="Contoh: BAST/2026/TK-01/SMK1"
-                            class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 font-mono"
+                            value="{{ old('bast_number', $suggestedBastNumber) }}"
+                            placeholder="Contoh: BAST/2026/0001"
+                            class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 font-mono focus:bg-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
                         >
+                        <span class="text-[10px] text-slate-400 mt-1 block">Nomor BAST resmi dibuat otomatis oleh sistem. Dapat disesuaikan dengan nomor surat fisik sekolah bila perlu.</span>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

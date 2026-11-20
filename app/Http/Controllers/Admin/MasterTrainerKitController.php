@@ -14,6 +14,7 @@ use App\Models\AuditLog;
 use App\Models\Device;
 use App\Models\School;
 use App\Models\TrainerKitInventory;
+use App\Services\Hardware\TrainerKitBastNumberGenerator;
 use App\Services\Hardware\TrainerKitSaleReferenceGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -239,8 +240,11 @@ class MasterTrainerKitController extends Controller
     /**
      * Display the specified trainer kit inventory details, ownership, and audit trail.
      */
-    public function show(TrainerKitInventory $inventory, TrainerKitSaleReferenceGenerator $references): View
-    {
+    public function show(
+        TrainerKitInventory $inventory,
+        TrainerKitSaleReferenceGenerator $references,
+        TrainerKitBastNumberGenerator $bastGenerator
+    ): View {
         Gate::authorize('view', $inventory);
 
         $inventory->load([
@@ -270,8 +274,15 @@ class MasterTrainerKitController extends Controller
         }
 
         $suggestedSaleReference = $references->generate();
+        $suggestedBastNumber = $bastGenerator->generate($inventory);
 
-        return view('pages.master.trainer-kits.show', compact('inventory', 'schools', 'availableDevices', 'suggestedSaleReference'));
+        return view('pages.master.trainer-kits.show', compact(
+            'inventory',
+            'schools',
+            'availableDevices',
+            'suggestedSaleReference',
+            'suggestedBastNumber'
+        ));
     }
 
     /**
@@ -438,9 +449,14 @@ class MasterTrainerKitController extends Controller
     public function recordHandover(
         Request $request,
         TrainerKitInventory $inventory,
-        RecordTrainerKitHandoverAction $action
+        RecordTrainerKitHandoverAction $action,
+        TrainerKitBastNumberGenerator $bastGenerator
     ): RedirectResponse {
         Gate::authorize('recordHandover', $inventory);
+
+        if (blank($request->input('bast_number'))) {
+            $request->merge(['bast_number' => $bastGenerator->generate($inventory)]);
+        }
 
         $validated = $request->validate([
             'bast_number' => ['required', 'string', 'max:100'],

@@ -285,7 +285,6 @@
                     <tr>
                         <th class="py-3 px-4">Serial / Model</th>
                         <th class="py-3 px-4">Sekolah Pemilik</th>
-                        <th class="py-3 px-4">Workstation</th>
                         <th class="py-3 px-4">Status Operasional</th>
                         <th class="py-3 px-4">Serah Terima / BAST</th>
                         <th class="py-3 px-4">Status Garansi</th>
@@ -322,21 +321,6 @@
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium border border-slate-200">
                                         Stok Pabrik (Belum Terjual)
                                     </span>
-                                @endif
-                            </td>
-
-                            <!-- Workstation -->
-                            <td class="py-3 px-4 whitespace-nowrap">
-                                @if($item->device)
-                                    <div class="inline-flex items-center gap-1.5 font-medium text-slate-900">
-                                        <i data-lucide="radio" class="w-3.5 h-3.5 text-indigo-600"></i>
-                                        <span class="font-mono font-bold">{{ $item->device->code }}</span>
-                                    </div>
-                                    <div class="text-[11px] text-slate-400 truncate max-w-[140px]">
-                                        {{ $item->device->name }}
-                                    </div>
-                                @else
-                                    <span class="text-slate-400 text-[11px]">Belum terhubung</span>
                                 @endif
                             </td>
 
@@ -411,7 +395,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-8 text-center text-slate-400">
+                            <td colspan="6" class="py-8 text-center text-slate-400">
                                 <div class="flex flex-col items-center justify-center">
                                     <i data-lucide="cpu" class="w-8 h-8 text-slate-300 mb-2"></i>
                                     <p class="text-sm font-medium text-slate-700">Tidak ada unit trainer kit yang cocok</p>
