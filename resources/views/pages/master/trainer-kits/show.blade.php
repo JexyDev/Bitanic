@@ -54,9 +54,16 @@
             </p>
         </div>
 
-        <!-- Action Buttons -->
-        <div class="flex flex-wrap items-center gap-2">
-            <!-- Edit Metadata -->
+        <!-- Header Utility Actions -->
+        <div class="flex items-center gap-2">
+            <a
+                href="{{ route('master.trainer-kits.index') }}"
+                class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-2xs transition-colors cursor-pointer"
+            >
+                <i data-lucide="arrow-left" class="w-4 h-4 text-slate-500"></i>
+                <span>Kembali ke Master</span>
+            </a>
+
             <button
                 type="button"
                 @click="editModalOpen = true"
@@ -65,61 +72,6 @@
                 <i data-lucide="edit-3" class="w-4 h-4 text-slate-500"></i>
                 <span>Edit Spesifikasi</span>
             </button>
-
-            <!-- Record Sale -->
-            <button
-                type="button"
-                @click="saleModalOpen = true"
-                class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-blue-600 text-white hover:bg-blue-700 shadow-2xs transition-colors cursor-pointer"
-            >
-                <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-                <span>Tetapkan Kepemilikan Sekolah</span>
-            </button>
-
-            <!-- Handover & Warranty Buttons -->
-            @if($inventory->school_id && ! $inventory->handover_date)
-                <button
-                    type="button"
-                    @click="handoverModalOpen = true"
-                    class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-amber-600 text-white hover:bg-amber-700 shadow-2xs transition-colors cursor-pointer"
-                >
-                    <i data-lucide="file-check" class="w-4 h-4"></i>
-                    <span>Catat BAST &amp; Mulai Garansi</span>
-                </button>
-            @elseif($inventory->school_id && $inventory->handover_date)
-                <button
-                    type="button"
-                    @click="warrantyModalOpen = true"
-                    class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-2xs transition-colors cursor-pointer"
-                >
-                    <i data-lucide="calendar" class="w-4 h-4 text-slate-500"></i>
-                    <span>Koreksi Garansi</span>
-                </button>
-            @endif
-
-            <!-- Assign Workstation -->
-            @if($inventory->school_id)
-                <button
-                    type="button"
-                    @click="assignModalOpen = true"
-                    class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 shadow-2xs transition-colors cursor-pointer"
-                >
-                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
-                    <span>{{ $inventory->device_id ? 'Ubah Workstation' : 'Kaitkan Workstation' }}</span>
-                </button>
-            @endif
-
-            <!-- Activate -->
-            @if($inventory->school_id && $inventory->status !== 'activated')
-                <button
-                    type="button"
-                    @click="activateModalOpen = true"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-[#0c3c26] text-white hover:bg-[#092d1c] shadow-2xs transition-colors cursor-pointer"
-                >
-                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                    <span>Aktivasi Unit</span>
-                </button>
-            @endif
         </div>
     </div>
 
@@ -141,6 +93,265 @@
             </div>
         </div>
     @endif
+
+    <!-- Lifecycle Progress & Guided Action Card -->
+    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-4">
+        <!-- Progress Steps Bar -->
+        <div class="border-b border-slate-100 pb-4">
+            <div class="flex items-center justify-between text-xs mb-3">
+                <span class="font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="git-commit" class="w-4 h-4 text-[#0c3c26]"></i>
+                    <span>Tahapan Siklus Hidup Hardware</span>
+                </span>
+                <span class="text-[11px] text-slate-500 font-mono">
+                    Status Saat Ini: <strong class="text-slate-800">{{ $statusLabels[$inventory->status] ?? ucfirst($inventory->status) }}</strong>
+                </span>
+            </div>
+
+            <!-- Steps Pipeline -->
+            @php
+                $isRegistered = true;
+                $isSold = in_array($inventory->status, ['sold', 'assigned', 'activated'], true) || !empty($inventory->school_id);
+                $isAssigned = in_array($inventory->status, ['assigned', 'activated'], true) || !empty($inventory->device_id);
+                $hasHandover = !empty($inventory->handover_date);
+                $isActivated = $inventory->status === 'activated';
+            @endphp
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <!-- Step 1: Registrasi Pabrik -->
+                <div class="p-3 rounded-xl border {{ $isRegistered ? 'bg-slate-50 border-slate-300 text-slate-800' : 'bg-slate-50/50 border-slate-200 text-slate-400' }}">
+                    <div class="flex items-center gap-1.5 text-xs font-semibold">
+                        <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        <span>1. Pabrik &amp; Gudang</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Serial fisik terdaftar</p>
+                </div>
+
+                <!-- Step 2: Kepemilikan Sekolah -->
+                <div class="p-3 rounded-xl border {{ $isSold ? 'bg-blue-50/70 border-blue-200 text-blue-900' : 'bg-slate-50/50 border-slate-200 text-slate-400' }}">
+                    <div class="flex items-center gap-1.5 text-xs font-semibold">
+                        <i data-lucide="{{ $isSold ? 'check' : 'circle' }}" class="w-3.5 h-3.5 {{ $isSold ? 'text-blue-600' : 'text-slate-300' }}"></i>
+                        <span>2. Milik Sekolah</span>
+                    </div>
+                    <p class="text-[11px] {{ $isSold ? 'text-blue-700 font-medium' : 'text-slate-400' }} mt-0.5 truncate">
+                        {{ $inventory->school ? $inventory->school->name : 'Belum dialokasi' }}
+                    </p>
+                </div>
+
+                <!-- Step 3: Meja Lab (Workstation) -->
+                <div class="p-3 rounded-xl border {{ $isAssigned ? 'bg-indigo-50/70 border-indigo-200 text-indigo-900' : 'bg-slate-50/50 border-slate-200 text-slate-400' }}">
+                    <div class="flex items-center gap-1.5 text-xs font-semibold">
+                        <i data-lucide="{{ $isAssigned ? 'check' : 'circle' }}" class="w-3.5 h-3.5 {{ $isAssigned ? 'text-indigo-600' : 'text-slate-300' }}"></i>
+                        <span>3. Meja Lab IoT</span>
+                    </div>
+                    <p class="text-[11px] {{ $isAssigned ? 'text-indigo-700 font-mono font-medium' : 'text-slate-400' }} mt-0.5 truncate">
+                        {{ $inventory->device ? $inventory->device->name . ' (' . $inventory->device->code . ')' : 'Belum dipasang' }}
+                    </p>
+                </div>
+
+                <!-- Step 4: BAST & Operasional -->
+                <div class="p-3 rounded-xl border {{ $isActivated ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-slate-50/50 border-slate-200 text-slate-400' }}">
+                    <div class="flex items-center gap-1.5 text-xs font-semibold">
+                        <i data-lucide="{{ $isActivated ? 'check' : 'circle' }}" class="w-3.5 h-3.5 {{ $isActivated ? 'text-emerald-600' : 'text-slate-300' }}"></i>
+                        <span>4. BAST &amp; Operasional</span>
+                    </div>
+                    <p class="text-[11px] {{ $isActivated ? 'text-emerald-700 font-medium' : 'text-slate-400' }} mt-0.5">
+                        {{ $isActivated ? 'Aktif pembelajaran' : ($hasHandover ? 'BAST siap / belum aktif' : 'Menunggu BAST') }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dynamic Action Guidance according to current status -->
+        @if($inventory->status === 'registered')
+            <!-- State 1: Factory Stock -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="flex items-start gap-3">
+                    <div class="p-2 rounded-lg bg-blue-100 text-blue-700 shrink-0 mt-0.5">
+                        <i data-lucide="package" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-900">Unit Siap Dialokasikan ke Sekolah</h4>
+                        <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                            Hardware ini masih berada di stok gudang pusat Makerindo/Bitanic. Langkah berikutnya adalah mencatat penjualan atau penetapan unit ke SMK mitra pemesan.
+                        </p>
+                    </div>
+                </div>
+                <div class="shrink-0">
+                    <button
+                        type="button"
+                        @click="saleModalOpen = true"
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 text-white hover:bg-blue-700 shadow-2xs transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                        <span>Tetapkan Kepemilikan Sekolah</span>
+                    </button>
+                </div>
+            </div>
+        @elseif($inventory->status === 'sold')
+            <!-- State 2: Sold but not yet assigned to workstation -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 rounded-xl bg-blue-50/50 border border-blue-200">
+                <div class="flex items-start gap-3">
+                    <div class="p-2 rounded-lg bg-blue-100 text-blue-700 shrink-0 mt-0.5">
+                        <i data-lucide="building-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-blue-900">Dimiliki oleh {{ $inventory->school?->name }} (Menunggu Penempatan Meja)</h4>
+                        <p class="text-xs text-blue-800/90 mt-0.5 leading-relaxed">
+                            Unit telah sah dimiliki sekolah. Hubungkan alat ini ke titik Meja Praktikum (Stasiun IoT) di lab sekolah dan catat dokumen BAST fisik saat barang diterima di sekolah.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        @click="assignModalOpen = true"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 shadow-2xs transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                        <span>Hubungkan ke Meja Lab</span>
+                    </button>
+                    @if(! $inventory->handover_date)
+                        <button
+                            type="button"
+                            @click="handoverModalOpen = true"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-amber-600 text-white hover:bg-amber-700 shadow-2xs transition-colors cursor-pointer"
+                        >
+                            <i data-lucide="file-check" class="w-4 h-4"></i>
+                            <span>Catat BAST &amp; Mulai Garansi</span>
+                        </button>
+                    @endif
+                </div>
+            </div>
+        @elseif($inventory->status === 'assigned')
+            <!-- State 3: Assigned to workstation but not yet activated -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 rounded-xl bg-indigo-50/50 border border-indigo-200">
+                <div class="flex items-start gap-3">
+                    <div class="p-2 rounded-lg bg-indigo-100 text-indigo-700 shrink-0 mt-0.5">
+                        <i data-lucide="radio" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-indigo-900">Terpasang di Meja: {{ $inventory->device?->name }} ({{ $inventory->device?->code }})</h4>
+                        <p class="text-xs text-indigo-800/90 mt-0.5 leading-relaxed">
+                            Hardware telah dialokasikan ke meja praktikum. Pastikan BAST fisik telah tercatat (untuk memicu garansi 1 tahun), lalu lakukan aktivasi unit untuk memulai operasional praktikum.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    @if(! $inventory->handover_date)
+                        <button
+                            type="button"
+                            @click="handoverModalOpen = true"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-amber-600 text-white hover:bg-amber-700 shadow-2xs transition-colors cursor-pointer"
+                        >
+                            <i data-lucide="file-check" class="w-4 h-4"></i>
+                            <span>Catat BAST &amp; Mulai Garansi</span>
+                        </button>
+                    @endif
+                    <button
+                        type="button"
+                        @click="activateModalOpen = true"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-[#0c3c26] text-white hover:bg-[#092d1c] shadow-2xs transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span>Aktivasi Operasional</span>
+                    </button>
+                    <button
+                        type="button"
+                        @click="assignModalOpen = true"
+                        class="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="repeat" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span>Pindah Meja</span>
+                    </button>
+                </div>
+            </div>
+        @elseif($inventory->status === 'activated')
+            <!-- State 4: Fully Activated -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 rounded-xl bg-emerald-50/50 border border-emerald-200">
+                <div class="flex items-start gap-3">
+                    <div class="p-2 rounded-lg bg-emerald-100 text-emerald-700 shrink-0 mt-0.5">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h4 class="text-xs font-bold text-emerald-950">Unit Aktif Operasional di {{ $inventory->school?->name }}</h4>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border {{ $inventory->warranty_status_badge_class }}">
+                                Garansi: {{ $inventory->warranty_status_label }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-emerald-800/90 mt-0.5 leading-relaxed">
+                            Hardware terhubung ke <strong class="font-mono">{{ $inventory->device?->name ?? 'Meja Lab' }} ({{ $inventory->device?->code ?? '—' }})</strong> dan siap digunakan untuk kegiatan pembelajaran praktikum ATPH 4.0.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        @click="assignModalOpen = true"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span>Ubah Meja Lab</span>
+                    </button>
+                    @if($inventory->handover_date)
+                        <button
+                            type="button"
+                            @click="warrantyModalOpen = true"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                        >
+                            <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+                            <span>Koreksi Garansi</span>
+                        </button>
+                    @else
+                        <button
+                            type="button"
+                            @click="handoverModalOpen = true"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-amber-600 text-white hover:bg-amber-700 shadow-2xs transition-colors cursor-pointer"
+                        >
+                            <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
+                            <span>Catat BAST Fisik</span>
+                        </button>
+                    @endif
+                </div>
+            </div>
+        @elseif($inventory->status === 'maintenance')
+            <!-- State 5: Maintenance -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 rounded-xl bg-amber-50/60 border border-amber-200">
+                <div class="flex items-start gap-3">
+                    <div class="p-2 rounded-lg bg-amber-100 text-amber-800 shrink-0 mt-0.5">
+                        <i data-lucide="wrench" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-amber-950">Unit Sedang Dalam Perawatan / Perbaikan</h4>
+                        <p class="text-xs text-amber-800 mt-0.5 leading-relaxed">
+                            Hardware ini dinonaktifkan sementara dari aktivitas praktikum karena proses servis sensor atau kalibrasi kelistrikan.
+                        </p>
+                    </div>
+                </div>
+                <div class="shrink-0">
+                    <button
+                        type="button"
+                        @click="editModalOpen = true"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-amber-600 text-white hover:bg-amber-700 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                        <span>Ubah Status Perawatan</span>
+                    </button>
+                </div>
+            </div>
+        @elseif($inventory->status === 'decommissioned')
+            <!-- State 6: Decommissioned -->
+            <div class="flex items-start gap-3 p-4 rounded-xl bg-rose-50/50 border border-rose-200 text-xs text-rose-900">
+                <i data-lucide="archive" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+                <div>
+                    <h4 class="font-bold">Unit Dipensiunkan (Purna-Tugas)</h4>
+                    <p class="text-rose-700 mt-0.5 leading-relaxed">
+                        Unit ini telah diarsipkan dan tidak lagi aktif digunakan untuk operasional praktikum maupun layanan garansi.
+                    </p>
+                </div>
+            </div>
+        @endif
+    </div>
 
     <!-- Information Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -643,39 +854,64 @@
         </div>
     </div>
 
-    <!-- Assign Workstation Modal -->
+    <!-- Assign Workstation / Meja Lab Modal -->
     <div x-show="assignModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
         <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity" @click="assignModalOpen = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
             <div class="relative bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <h3 class="text-sm font-bold text-slate-900">Kaitkan ke Workstation Sekolah</h3>
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="layout-grid" class="w-5 h-5 text-indigo-600"></i>
+                        <h3 class="text-sm font-bold text-slate-900">Hubungkan ke Meja Lab (Workstation)</h3>
+                    </div>
                     <button type="button" @click="assignModalOpen = false" class="text-slate-400 hover:text-slate-600">
                         <i data-lucide="x" class="w-5 h-5"></i>
                     </button>
                 </div>
+
+                <!-- Recipient School Context Banner -->
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                    <span class="text-slate-400 block text-[11px]">Sekolah Penerima Unit:</span>
+                    <div class="font-bold text-slate-900 mt-0.5">{{ $inventory->school?->name ?? 'Belum Ditentukan' }}</div>
+                    <div class="text-[11px] text-slate-500 font-mono mt-0.5">
+                        NPSN: {{ $inventory->school?->npsn ?? '—' }} • {{ $inventory->school?->city ?? '—' }}
+                    </div>
+                </div>
+
                 <form method="POST" action="{{ route('master.trainer-kits.assign', $inventory) }}" class="space-y-3.5">
                     @csrf
 
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">
-                            Pilih Workstation IoT ({{ $inventory->school?->name }})
-                        </label>
-                        <select
-                            name="device_id"
-                            class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800"
-                        >
-                            <option value="">-- Lepas Pengaitan Workstation (Unassigned) --</option>
-                            @foreach($availableDevices as $dev)
-                                <option value="{{ $dev->id }}" {{ $inventory->device_id === $dev->id ? 'selected' : '' }}>
-                                    {{ $dev->name }} ({{ $dev->code }}) — {{ $dev->bench_location ?? 'Meja Lab' }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <p class="text-[11px] text-slate-400 mt-1">
-                            Hanya workstation yang terdaftar pada sekolah penerima yang dapat dipilih.
-                        </p>
-                    </div>
+                    @if($availableDevices->isEmpty())
+                        <div class="p-3.5 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs space-y-1.5">
+                            <div class="flex items-center gap-2 font-semibold">
+                                <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                                <span>Belum Ada Stasiun Meja Lab Terdaftar</span>
+                            </div>
+                            <p class="text-[11px] text-amber-800 leading-relaxed">
+                                Sekolah ini belum memiliki data stasiun meja praktikum (perangkat IoT di tabel devices). Meja praktikum dapat didaftarkan terlebih dahulu di menu <strong>Laboratorium &amp; Meja Praktikum</strong> sekolah tersebut.
+                            </p>
+                        </div>
+                    @else
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                Pilih Meja Praktikum Lab (Stasiun IoT)
+                            </label>
+                            <select
+                                name="device_id"
+                                class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 focus:bg-white focus:border-indigo-500 transition-colors"
+                            >
+                                <option value="">-- Lepas Pengaitan (Tidak Terpasang di Meja) --</option>
+                                @foreach($availableDevices as $dev)
+                                    <option value="{{ $dev->id }}" {{ $inventory->device_id === $dev->id ? 'selected' : '' }}>
+                                        {{ $dev->name }} ({{ $dev->code }}) — {{ $dev->bench_location ?? 'Meja Lab' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <p class="text-[11px] text-slate-400 mt-1.5">
+                                Hanya stasiun meja lab yang terdaftar pada sekolah penerima yang dapat dipilih.
+                            </p>
+                        </div>
+                    @endif
 
                     <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                         <button type="button" @click="assignModalOpen = false" class="px-3.5 py-2 text-xs font-medium text-slate-600 rounded-xl border border-slate-200 hover:bg-slate-50">Batal</button>
@@ -744,6 +980,17 @@
                     <button type="button" @click="handoverModalOpen = false" class="text-slate-400 hover:text-slate-600">
                         <i data-lucide="x" class="w-5 h-5"></i>
                     </button>
+                </div>
+
+                <!-- Recipient School Banner -->
+                <div class="p-3 bg-amber-50/60 rounded-xl border border-amber-200/80 text-xs text-amber-950">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="building-2" class="w-4 h-4 text-amber-700 shrink-0"></i>
+                        <span class="font-bold">{{ $inventory->school?->name ?? 'Sekolah Penerima' }}</span>
+                    </div>
+                    <p class="text-[11px] text-amber-800/90 mt-1 leading-relaxed">
+                        Pencatatan BAST fisik ini otomatis mengaktifkan <strong>Garansi Hardware 1 Tahun</strong> resmi dan <strong>Lisensi LMS Bitanic 1 Tahun</strong> untuk sekolah ini.
+                    </p>
                 </div>
 
                 <form method="POST" action="{{ route('master.trainer-kits.handover', $inventory) }}" class="space-y-3.5">

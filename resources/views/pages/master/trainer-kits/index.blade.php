@@ -127,6 +127,7 @@
     <div class="flex items-center gap-1.5 border-b border-slate-200 overflow-x-auto pb-1">
         <a
             href="{{ route('master.trainer-kits.index', array_merge(request()->except('tab', 'page'), ['tab' => 'all'])) }}"
+            title="Tampilkan seluruh inventaris unit fisik"
             class="px-4 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap
                 {{ ($tab ?? 'all') === 'all' ? 'border-[#0c3c26] text-[#0c3c26]' : 'border-transparent text-slate-500 hover:text-slate-800' }}"
         >
@@ -134,6 +135,7 @@
         </a>
         <a
             href="{{ route('master.trainer-kits.index', array_merge(request()->except('tab', 'page'), ['tab' => 'factory_stock'])) }}"
+            title="Unit di gudang pusat yang belum dialokasikan ke sekolah"
             class="px-4 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap
                 {{ ($tab ?? '') === 'factory_stock' ? 'border-[#0c3c26] text-[#0c3c26]' : 'border-transparent text-slate-500 hover:text-slate-800' }}"
         >
@@ -141,6 +143,7 @@
         </a>
         <a
             href="{{ route('master.trainer-kits.index', array_merge(request()->except('tab', 'page'), ['tab' => 'school_owned'])) }}"
+            title="Unit yang telah terjual atau dialokasikan ke sekolah mitra"
             class="px-4 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap
                 {{ ($tab ?? '') === 'school_owned' ? 'border-[#0c3c26] text-[#0c3c26]' : 'border-transparent text-slate-500 hover:text-slate-800' }}"
         >
@@ -148,6 +151,7 @@
         </a>
         <a
             href="{{ route('master.trainer-kits.index', array_merge(request()->except('tab', 'page'), ['tab' => 'maintenance'])) }}"
+            title="Unit yang sedang ditarik untuk servis atau perbaikan sensor"
             class="px-4 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap
                 {{ ($tab ?? '') === 'maintenance' ? 'border-[#0c3c26] text-[#0c3c26]' : 'border-transparent text-slate-500 hover:text-slate-800' }}"
         >
@@ -155,6 +159,7 @@
         </a>
         <a
             href="{{ route('master.trainer-kits.index', array_merge(request()->except('tab', 'page'), ['tab' => 'decommissioned'])) }}"
+            title="Unit purna-tugas atau rusak permanen yang telah diarsipkan"
             class="px-4 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap
                 {{ ($tab ?? '') === 'decommissioned' ? 'border-[#0c3c26] text-[#0c3c26]' : 'border-transparent text-slate-500 hover:text-slate-800' }}"
         >
