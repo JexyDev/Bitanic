@@ -608,13 +608,20 @@
                         </div>
 
                         <div>
-                            <label for="npsn" class="block text-xs font-semibold text-slate-700 mb-1">
-                                NPSN <span class="text-slate-400 font-normal">(Nomor Pokok Sekolah Nasional)</span>
-                            </label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="npsn" class="block text-xs font-semibold text-slate-700">
+                                    NPSN <span class="text-slate-400 font-normal">(Nomor Pokok Sekolah Nasional)</span>
+                                </label>
+                                <span class="text-[11px] text-slate-400">Tepat 8 digit angka</span>
+                            </div>
                             <input
                                 type="text"
                                 id="npsn"
                                 name="npsn"
+                                inputmode="numeric"
+                                maxlength="8"
+                                pattern="[0-9]{8}"
+                                @input="$el.value = $el.value.replace(/\D/g, '').slice(0, 8)"
                                 value="{{ old('npsn', $school->npsn) }}"
                                 placeholder="Contoh: 20202020"
                                 class="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
@@ -637,13 +644,19 @@
                         </div>
 
                         <div>
-                            <label for="phone" class="block text-xs font-semibold text-slate-700 mb-1">
-                                Nomor Telepon Sekolah
-                            </label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="phone" class="block text-xs font-semibold text-slate-700">
+                                    Nomor Telepon Sekolah
+                                </label>
+                                <span class="text-[11px] text-slate-400">Format telepon / angka</span>
+                            </div>
                             <input
-                                type="text"
+                                type="tel"
                                 id="phone"
                                 name="phone"
+                                inputmode="tel"
+                                maxlength="20"
+                                @input="$el.value = $el.value.replace(/[^0-9+\-\s()]/g, '')"
                                 value="{{ old('phone', $school->phone) }}"
                                 placeholder="Contoh: 0266-531234"
                                 class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#0c3c26]"
