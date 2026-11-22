@@ -134,14 +134,21 @@ class RegionSearchLocationsTest extends TestCase
             'https://nominatim.openstreetmap.org/search*' => Http::response(null, 500),
         ]);
 
-        $response = $this->actingAs($user)->getJson('/api/regions/search-locations?q=cibadak');
+        // Use a unique administrative district query that does not collide with Kemendikbud school names
+        $uniqueDistrict = District::create([
+            'code' => '3202999',
+            'regency_code' => $regency->code,
+            'name' => 'WILAYAHTESTADM',
+        ]);
+
+        $response = $this->actingAs($user)->getJson('/api/regions/search-locations?q=wilayahtestadm');
 
         $response->assertOk()
             ->assertJsonPath('success', true);
 
         $data = $response->json('data');
         $this->assertNotEmpty($data);
-        $this->assertEquals('Kecamatan CIBADAK', $data[0]['name']);
+        $this->assertEquals('Kecamatan WILAYAHTESTADM', $data[0]['name']);
         $this->assertEquals('administrative', $data[0]['category']);
     }
 }
