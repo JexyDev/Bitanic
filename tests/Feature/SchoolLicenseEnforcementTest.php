@@ -29,8 +29,14 @@ class SchoolLicenseEnforcementTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_license_enforcement_disabled_by_default_permits_all_operations(): void
+    public function test_license_enforcement_enabled_by_default(): void
     {
+        $this->assertTrue(config('license.enforcement_enabled'));
+    }
+
+    public function test_license_enforcement_can_be_disabled_via_config(): void
+    {
+        config(['license.enforcement_enabled' => false]);
         $this->assertFalse(config('license.enforcement_enabled'));
 
         $school = School::create([
@@ -64,7 +70,7 @@ class SchoolLicenseEnforcementTest extends TestCase
             'status' => 'expired',
         ]);
 
-        // When enforcement is disabled (default), guru can still navigate
+        // When enforcement is explicitly disabled via config, guru can still navigate
         $response = $this->actingAs($guru)->get('/schedules');
         $response->assertStatus(200);
     }

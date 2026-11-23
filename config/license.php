@@ -6,13 +6,13 @@ return [
     | LMS License Enforcement Feature Flag
     |--------------------------------------------------------------------------
     |
-    | When set to false (default), license expiration is tracked for reporting
-    | and email reminders, but does not block school tenant operations.
-    | When enabled (true), expired school tenants are politely suspended until
-    | renewed by a platform superuser.
+    | When enabled (true, default), school tenants without valid/active licenses
+    | (uninitialized, pending, or expired) are politely suspended until activated
+    | or renewed by a platform superuser. Set to false only if explicitly needed
+    | to bypass enforcement during debugging.
     |
     */
-    'enforcement_enabled' => (bool) env('LICENSE_ENFORCEMENT_ENABLED', false),
+    'enforcement_enabled' => (bool) env('LICENSE_ENFORCEMENT_ENABLED', true),
 
     /*
     |--------------------------------------------------------------------------
