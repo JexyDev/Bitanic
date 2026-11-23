@@ -29,9 +29,12 @@ class SchoolLicenseEnforcementTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_license_enforcement_enabled_by_default(): void
+    public function test_license_enforcement_config_defaults_to_true_when_env_not_set(): void
     {
-        $this->assertTrue(config('license.enforcement_enabled'));
+        putenv('LICENSE_ENFORCEMENT_ENABLED');
+        unset($_ENV['LICENSE_ENFORCEMENT_ENABLED'], $_SERVER['LICENSE_ENFORCEMENT_ENABLED']);
+        $config = require config_path('license.php');
+        $this->assertTrue($config['enforcement_enabled']);
     }
 
     public function test_license_enforcement_can_be_disabled_via_config(): void
