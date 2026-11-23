@@ -542,7 +542,7 @@
                 <!-- Section: Laboratorium & Administrasi -->
                 <div class="space-y-1" role="listitem">
                     <p x-show="!sidebarCollapsed" class="px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider" aria-hidden="true">
-                        {{ $isSchoolAdmin ? 'Administrasi &amp; Lisensi' : 'Laboratorium' }}
+                        {{ $isSchoolAdmin ? 'Administrasi & Lisensi' : 'Laboratorium' }}
                     </p>
                     <div x-show="sidebarCollapsed" class="hidden lg:block w-8 h-px bg-slate-200 mx-auto my-2" aria-hidden="true"></div>
 
