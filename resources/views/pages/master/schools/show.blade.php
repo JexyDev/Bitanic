@@ -37,18 +37,36 @@
                     $totalKitsCount = $school->trainerKitInventories?->count() ?? 0;
                     $handedOverKitsCount = $school->trainerKitInventories?->whereNotNull('handover_date')->count() ?? 0;
                     $licStatus = $licenseResolution['status'] ?? ($license ? $license->computed_status : 'uninitialized');
-                    $licStatusLabel = match($licStatus) {
-                        'active' => 'Aktif',
-                        'pending' => ($totalKitsCount === 0 ? 'Belum Ada Unit' : ($handedOverKitsCount > 0 ? 'Siap Diaktivasi' : 'Menunggu BAST Unit')),
-                        'expired' => 'Kedaluwarsa',
-                        default => 'Belum Ada Lisensi',
-                    };
-                    $licBadgeColor = match($licStatus) {
-                        'active' => 'bg-emerald-50 text-emerald-800 border-emerald-200',
-                        'pending' => ($totalKitsCount === 0 ? 'bg-slate-100 text-slate-700 border-slate-200' : ($handedOverKitsCount > 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200')),
-                        'expired' => 'bg-rose-50 text-rose-800 border-rose-200',
-                        default => 'bg-slate-100 text-slate-600 border-slate-200',
-                    };
+                    $hasTerms = $license && $license->terms->isNotEmpty();
+
+                    if (! $license) {
+                        $licStatusLabel = 'Belum Ada Lisensi';
+                        $licBadgeColor = 'bg-slate-100 text-slate-600 border-slate-200';
+                    } elseif (! $hasTerms) {
+                        if ($totalKitsCount === 0) {
+                            $licStatusLabel = 'Belum Ada Unit';
+                            $licBadgeColor = 'bg-slate-100 text-slate-700 border-slate-200';
+                        } elseif ($handedOverKitsCount === 0) {
+                            $licStatusLabel = 'Menunggu BAST Unit';
+                            $licBadgeColor = 'bg-amber-50 text-amber-800 border-amber-200';
+                        } else {
+                            $licStatusLabel = 'Siap Diaktivasi';
+                            $licBadgeColor = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                        }
+                    } else {
+                        $licStatusLabel = match($licStatus) {
+                            'active' => 'Aktif',
+                            'pending' => 'Menunggu Efektif',
+                            'expired' => 'Kedaluwarsa',
+                            default => $license->status_label,
+                        };
+                        $licBadgeColor = match($licStatus) {
+                            'active' => 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                            'pending' => 'bg-amber-50 text-amber-800 border-amber-200',
+                            'expired' => 'bg-rose-50 text-rose-800 border-rose-200',
+                            default => 'bg-slate-100 text-slate-600 border-slate-200',
+                        };
+                    }
                 @endphp
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border {{ $licBadgeColor }}">
                     <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
@@ -191,7 +209,9 @@
                         @if($licStatus === 'active')
                             Sisa masa aktif: <strong class="text-slate-700">{{ $licenseResolution['days_remaining'] ?? 0 }} hari</strong>
                         @elseif($licStatus === 'pending')
-                            @if($totalKitsCount === 0)
+                            @if($hasTerms)
+                                Berlaku efektif mulai {{ $license->start_date ? $license->start_date->format('d M Y') : 'segera' }}
+                            @elseif($totalKitsCount === 0)
                                 Belum ada kepemilikan unit Trainer Kit
                             @elseif($handedOverKitsCount === 0)
                                 Menunggu serah terima (BAST) unit fisik

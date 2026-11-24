@@ -687,9 +687,11 @@ class DashboardTest extends TestCase
         $response->assertSee('Pusat Kendali Eksekutif &amp; Infrastruktur Nasional', false);
         $response->assertSee('Sebaran Geografis &amp; Status Lisensi Sekolah Mitra', false);
         $response->assertSee('SMK Pertanian Nusantara Test');
-        $response->assertSee('NPSN: 20209999');
-        $response->assertSee('Buka Hub Sekolah');
-        $response->assertSee(route('master.schools.show', $school->id));
+        $response->assertSee('20209999');
+        $response->assertSee('Konsentrasi Sebaran Sekolah Mitra');
+        $response->assertSee('Kesiapan Ekosistem &amp; Lisensi LMS', false);
+        $response->assertSee('Buka Direktori Sekolah Lengkap');
+        $response->assertSee(route('master.schools.index'));
         $response->assertSee('Ahmad Praktikan');
         $response->assertSee('0012345678');
         $response->assertSee('macro-distribution-map');

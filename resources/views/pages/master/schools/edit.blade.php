@@ -1138,8 +1138,8 @@
                                 <div>
                                     <div class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Status Lisensi LMS</div>
                                     <div class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                                        <span>Aktif (Nomor: {{ $license->license_number }})</span>
+                                        <span class="w-2 h-2 rounded-full {{ $license->computed_status === 'active' ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
+                                        <span>{{ $license->status_label }} (Nomor: {{ $license->license_number }})</span>
                                     </div>
                                 </div>
                             </div>

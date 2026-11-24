@@ -328,6 +328,34 @@ class DashboardController extends Controller
             ];
         });
 
+        $totalSchoolsCount = max(1, $macroMetrics['total_schools']);
+
+        $topProvinces = School::query()
+            ->selectRaw("COALESCE(NULLIF(province, ''), 'Lainnya') as province_name, count(*) as count")
+            ->groupBy('province_name')
+            ->orderByDesc('count')
+            ->take(5)
+            ->get()
+            ->map(function ($item) use ($totalSchoolsCount) {
+                return [
+                    'name' => ucwords(strtolower((string) $item->province_name)),
+                    'count' => (int) $item->count,
+                    'percentage' => round(($item->count / $totalSchoolsCount) * 100, 1),
+                ];
+            });
+
+        $totalProvincesCovered = School::whereNotNull('province')
+            ->where('province', '!=', '')
+            ->distinct('province')
+            ->count('province');
+
+        $schoolsWithDevicesCount = School::has('devices')->count();
+        $schoolsWithoutDevicesCount = max(0, $macroMetrics['total_schools'] - $schoolsWithDevicesCount);
+        $deviceDeploymentRate = round(($schoolsWithDevicesCount / $totalSchoolsCount) * 100, 1);
+        $avgDevicesPerEquippedSchool = $schoolsWithDevicesCount > 0
+            ? round($macroMetrics['total_devices'] / $schoolsWithDevicesCount, 1)
+            : 0;
+
         $mapPins = $schoolCards->filter(fn ($s) => $s['has_coordinates'])->values()->all();
 
         $recentStudents = User::with(['profile', 'school'])
@@ -363,6 +391,12 @@ class DashboardController extends Controller
             'schoolCards' => $schoolCards,
             'mapPins' => $mapPins,
             'recentStudents' => $recentStudents,
+            'topProvinces' => $topProvinces,
+            'totalProvincesCovered' => $totalProvincesCovered,
+            'schoolsWithDevicesCount' => $schoolsWithDevicesCount,
+            'schoolsWithoutDevicesCount' => $schoolsWithoutDevicesCount,
+            'deviceDeploymentRate' => $deviceDeploymentRate,
+            'avgDevicesPerEquippedSchool' => $avgDevicesPerEquippedSchool,
         ]);
     }
 }
