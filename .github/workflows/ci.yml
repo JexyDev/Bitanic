@@ -52,6 +52,15 @@ jobs:
       - name: Laravel Pint (style check)
         run: ./vendor/bin/pint --test
 
+      - name: Check Immutable Baseline Integrity
+        run: |
+          echo "Verifying immutable assets are intact..."
+          git diff --exit-code -- upi-edge dump_upiedge.sql || {
+            echo "::error::Baseline asset modified!"
+            exit 1
+          }
+          echo "Baseline immutable assets verified."
+
   test-sqlite:
     name: PHPUnit (SQLite) + Frontend Build
     runs-on: ubuntu-latest
@@ -161,103 +170,26 @@ jobs:
           php artisan key:generate
           mkdir -p storage/framework/{sessions,views,cache/data} storage/logs storage/app/public bootstrap/cache
 
-      - name: Run test suite against isolated PostgreSQL
-        run: php artisan test --exclude-group=external-asset
-
-  anomaly-check:
-    name: Anomaly & Architecture Integrity Check
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: bitanic_ci
-          POSTGRES_PASSWORD: ci-only-throwaway-password
-          POSTGRES_DB: bitanic_anomaly_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U bitanic_ci -d bitanic_anomaly_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ env.PHP_VERSION }}
-          extensions: mbstring, xml, ctype, iconv, intl, pdo_pgsql, pgsql, bcmath, zip
-          coverage: none
-          tools: composer:v2
-
-      - name: Cache Composer downloads
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/composer/files
-          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
-          restore-keys: composer-${{ runner.os }}-
-
-      - name: Install Composer dependencies
-        run: composer install --prefer-dist --no-progress
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
-      - name: Build frontend assets (views require Vite manifest)
-        run: |
-          npm ci --ignore-scripts
-          npm run build
-
-      - name: Prepare Laravel environment
-        run: |
-          cp .env.example .env
-          php artisan key:generate
-          mkdir -p storage/framework/{sessions,views,cache/data} storage/logs storage/app/public bootstrap/cache
-
       - name: Check Database Migrations & Seeding Idempotency
         env:
           DB_CONNECTION: pgsql
           DB_HOST: 127.0.0.1
           DB_PORT: '5432'
-          DB_DATABASE: bitanic_anomaly_test
+          DB_DATABASE: bitanic_test
           DB_USERNAME: bitanic_ci
           DB_PASSWORD: ci-only-throwaway-password
         run: |
           echo "Verifying migrate:fresh --seed executes cleanly on PostgreSQL 17..."
           php artisan migrate:fresh --seed --force
 
-      - name: Check Immutable Baseline Integrity
-        run: |
-          echo "Verifying immutable assets are intact..."
-          git diff --exit-code -- upi-edge dump_upiedge.sql || {
-            echo "::error::Baseline asset modified!"
-            exit 1
-          }
-          echo "Baseline immutable assets verified."
-
-      - name: Focused Anti-Anomaly Tenancy & Security Verification
-        env:
-          DB_CONNECTION: pgsql_testing
-          DB_TEST_HOST: 127.0.0.1
-          DB_TEST_PORT: '5432'
-          DB_TEST_DATABASE: bitanic_anomaly_test
-          DB_TEST_USERNAME: bitanic_ci
-          DB_TEST_PASSWORD: ci-only-throwaway-password
-        run: |
-          php artisan test --filter=RouteHealthAndSecurityMatrixTest
-          php artisan test --filter=TrainerKitManagerTenancyAndSecurityTest
+      - name: Run test suite against isolated PostgreSQL
+        run: php artisan test --exclude-group=external-asset
 
   # Single stable check name to mark as required in GitHub branch protection.
   ci-gate:
     name: CI Gate
     if: always()
-    needs: [lint, test-sqlite, test-postgres, anomaly-check]
+    needs: [lint, test-sqlite, test-postgres]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -266,7 +198,6 @@ jobs:
           LINT: ${{ needs.lint.result }}
           SQLITE: ${{ needs.test-sqlite.result }}
           POSTGRES: ${{ needs.test-postgres.result }}
-          ANOMALY: ${{ needs.anomaly-check.result }}
         run: |
-          echo "lint=$LINT sqlite=$SQLITE postgres=$POSTGRES anomaly=$ANOMALY"
-          [ "$LINT" = "success" ] && [ "$SQLITE" = "success" ] && [ "$POSTGRES" = "success" ] && [ "$ANOMALY" = "success" ]
+          echo "lint=$LINT sqlite=$SQLITE postgres=$POSTGRES"
+          [ "$LINT" = "success" ] && [ "$SQLITE" = "success" ] && [ "$POSTGRES" = "success" ]
