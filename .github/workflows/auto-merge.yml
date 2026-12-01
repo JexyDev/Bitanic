@@ -2,10 +2,8 @@ name: Auto Merge
 
 on:
   workflow_run:
-    workflows: [CI, PR Policy, Security]
+    workflows: [CI]
     types: [completed]
-  schedule:
-    - cron: '*/15 * * * *' # Every 15 minutes
   workflow_dispatch:
 
 permissions:
@@ -19,6 +17,10 @@ concurrency:
 jobs:
   auto-merge:
     name: Auto Merge Green PRs
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
