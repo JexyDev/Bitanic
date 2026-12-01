@@ -159,13 +159,26 @@
     <!-- Page Header (Unboxed, Bitanic Standard) -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 mb-1">
-                <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                    Master Data
-                </span>
-                <span class="text-xs text-slate-400">/</span>
-                <span class="text-xs font-medium text-slate-500">Struktur Rombel</span>
-            </div>
+            @if(!empty($isSuperuser) && !empty($selectedSchoolId))
+                <nav class="flex items-center gap-1.5 text-xs text-slate-500 font-medium mb-1.5 flex-wrap">
+                    <a href="{{ route('master.schools.index') }}" class="hover:text-slate-800 transition-colors">Direktori Sekolah</a>
+                    <span>/</span>
+                    <a href="{{ route('master.schools.show', $selectedSchoolId) }}" class="hover:text-emerald-700 font-semibold text-slate-800 transition-colors">
+                        {{ $schoolName ?: 'Sekolah Mitra' }}
+                    </a>
+                    <span>/</span>
+                    <span class="text-emerald-700 font-semibold">Manajemen Kelas</span>
+                </nav>
+            @else
+                <div class="flex items-center gap-2 mb-1.5">
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                        Master Data
+                    </span>
+                    <span class="text-xs text-slate-400">/</span>
+                    <span class="text-xs font-medium text-slate-700">Manajemen Kelas</span>
+                </div>
+            @endif
+
             <div class="flex items-center gap-2">
                 <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight font-sans">
                     Kelas &amp; Rombongan Belajar
@@ -179,6 +192,25 @@
 
         <!-- Action Toolbar -->
         <div class="flex items-center gap-2.5 shrink-0 flex-wrap">
+            @if(!empty($isSuperuser) && !empty($selectedSchoolId))
+                <!-- Tombol Kembali ke Workspace Hub Sekolah (Khusus Superuser) -->
+                <a
+                    href="{{ route('master.schools.show', $selectedSchoolId) }}"
+                    class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-colors border border-slate-200/80 shadow-2xs"
+                    title="Kembali ke Workspace Hub {{ $schoolName }}"
+                >
+                    <i data-lucide="arrow-left" class="w-4 h-4 text-slate-500"></i>
+                    <span>Kembali ke Hub</span>
+                </a>
+            @endif
+
+            @if(!empty($selectedSchoolId) && !empty($schoolName))
+                <span class="text-xs text-emerald-800 font-semibold bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200/80 shadow-2xs flex items-center gap-1.5">
+                    <i data-lucide="building-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span>{{ $schoolName }}</span>
+                </span>
+            @endif
+
             @if(!empty($isSuperuser) && $schools->isNotEmpty())
                 <form method="GET" action="{{ route('classes.index') }}" class="flex items-center gap-2">
                     @if(!empty($academicYearFilter))
@@ -224,7 +256,7 @@
         </div>
     </div>
 
-    <!-- Navigation Tabs: Rombel vs Program Keahlian / Jurusan -->
+    <!-- Navigation Tabs: Kelas vs Program Keahlian / Jurusan -->
     <div class="flex items-center gap-2 border-b border-slate-200">
         <button
             type="button"
@@ -248,7 +280,7 @@
         </button>
     </div>
 
-    <!-- TAB 1: KELAS & ROMBEL -->
+    <!-- TAB 1: MANAJEMEN KELAS -->
     <div x-show="currentTab === 'classes'" class="space-y-6">
     <!-- Active Academic Year Banner & Filter -->
     <div class="p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -360,17 +392,22 @@
                         >
                             <i data-lucide="pencil" class="w-4 h-4"></i>
                         </button>
-                        <form method="POST" action="{{ route('classes.destroy', $classroom->id) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kelas ini?')">
-                            @csrf
-                            @method('DELETE')
-                            <button
-                                type="submit"
-                                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                                title="Hapus Kelas"
-                            >
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
-                        </form>
+                        <button
+                            type="button"
+                            @click="$dispatch('open-confirm-modal', {
+                                actionUrl: '{{ route('classes.destroy', $classroom->id) }}',
+                                method: 'DELETE',
+                                theme: 'danger',
+                                title: 'Hapus Kelas',
+                                message: 'Apakah Anda yakin ingin menghapus kelas {{ addslashes($classroom->name) }}? Semua kelompok kerja di dalam kelas ini akan ikut terhapus.',
+                                confirmText: 'Hapus Kelas',
+                                countdown: 5
+                            })"
+                            class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                            title="Hapus Kelas"
+                        >
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
                     </div>
                 </div>
 
@@ -402,13 +439,22 @@
                                                 >
                                                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                                 </button>
-                                                <form method="POST" action="{{ route('groups.destroy', $group->id) }}" onsubmit="return confirm('Hapus kelompok {{ addslashes($group->name) }}? Anggota kelompok akan otomatis dilepaskan dan tetap berada di kelas ini.')">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Hapus Kelompok">
-                                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                                    </button>
-                                                </form>
+                                                <button
+                                                    type="button"
+                                                    @click="$dispatch('open-confirm-modal', {
+                                                        actionUrl: '{{ route('groups.destroy', $group->id) }}',
+                                                        method: 'DELETE',
+                                                        theme: 'warning',
+                                                        title: 'Hapus Kelompok Kerja',
+                                                        message: 'Hapus kelompok {{ addslashes($group->name) }}? Anggota kelompok akan otomatis dilepaskan dan tetap berada di kelas ini.',
+                                                        confirmText: 'Hapus Kelompok',
+                                                        countdown: 0
+                                                    })"
+                                                    class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                                                    title="Hapus Kelompok"
+                                                >
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                </button>
                                             </div>
                                         </div>
 
@@ -465,12 +511,22 @@
                                                                     <span class="px-1 py-0.2 rounded bg-amber-50 text-amber-700 text-[9px] font-semibold">Ketua</span>
                                                                 @endif
                                                             </div>
-                                                            <form method="POST" action="{{ route('students.unassign-group', $memberProfile->user_id) }}" onsubmit="return confirm('Keluarkan {{ addslashes($memberProfile->user->name) }} dari {{ addslashes($group->name) }}?')">
-                                                                @csrf
-                                                                <button type="submit" class="text-slate-300 hover:text-rose-600 p-0.5 transition-colors" title="Keluarkan dari kelompok">
-                                                                    <i data-lucide="user-minus" class="w-3.5 h-3.5"></i>
-                                                                </button>
-                                                            </form>
+                                                            <button
+                                                                type="button"
+                                                                @click="$dispatch('open-confirm-modal', {
+                                                                    actionUrl: '{{ route('students.unassign-group', $memberProfile->user_id) }}',
+                                                                    method: 'POST',
+                                                                    theme: 'warning',
+                                                                    title: 'Keluarkan Siswa dari Kelompok',
+                                                                    message: 'Keluarkan {{ addslashes($memberProfile->user->name) }} dari kelompok {{ addslashes($group->name) }}? Siswa akan tetap berada di kelas ini.',
+                                                                    confirmText: 'Keluarkan',
+                                                                    countdown: 0
+                                                                })"
+                                                                class="text-slate-300 hover:text-rose-600 p-0.5 transition-colors cursor-pointer"
+                                                                title="Keluarkan dari kelompok"
+                                                            >
+                                                                <i data-lucide="user-minus" class="w-3.5 h-3.5"></i>
+                                                            </button>
                                                         </div>
                                                     @endif
                                                 @endforeach
@@ -576,7 +632,7 @@
                             <th class="py-3 px-4">Kode Jurusan</th>
                             <th class="py-3 px-4">Nama Program Keahlian</th>
                             <th class="py-3 px-4">Deskripsi</th>
-                            <th class="py-3 px-4 text-center">Jumlah Rombel</th>
+                            <th class="py-3 px-4 text-center">Jumlah Kelas</th>
                             <th class="py-3 px-4 text-center">Status</th>
                             <th class="py-3 px-4 text-right">Aksi</th>
                         </tr>
@@ -621,17 +677,22 @@
                                             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                         </button>
                                         @if($dept->classrooms()->count() === 0)
-                                            <form method="POST" action="{{ route('classes.departments.destroy', $dept->id) }}" onsubmit="return confirm('Hapus program keahlian {{ $dept->code }}?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button
-                                                    type="submit"
-                                                    class="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
-                                                    title="Hapus Program Keahlian"
-                                                >
-                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                                </button>
-                                            </form>
+                                            <button
+                                                type="button"
+                                                @click="$dispatch('open-confirm-modal', {
+                                                    actionUrl: '{{ route('classes.departments.destroy', $dept->id) }}',
+                                                    method: 'DELETE',
+                                                    theme: 'danger',
+                                                    title: 'Hapus Program Keahlian',
+                                                    message: 'Hapus program keahlian {{ addslashes($dept->name) }} ({{ $dept->code }})? Tindakan ini tidak dapat dibatalkan.',
+                                                    confirmText: 'Hapus Jurusan',
+                                                    countdown: 5
+                                                })"
+                                                class="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                                                title="Hapus Program Keahlian"
+                                            >
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                            </button>
                                         @endif
                                     </div>
                                 </td>
@@ -863,9 +924,9 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Alokasi Default Trainer Kit Meja</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Alokasi Default Unit Trainer Kit</label>
                     <select name="device_id" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-[#0c3c26]/20 focus:border-[#0c3c26] focus:outline-none font-mono">
-                        <option value="">-- Tanpa Meja Default --</option>
+                        <option value="">-- Tanpa Unit Default --</option>
                         @foreach ($devices as $device)
                             <option value="{{ $device->id }}">{{ $device->code }} - {{ $device->name }} ({{ $device->bench_location ?? 'Lab' }})</option>
                         @endforeach
@@ -921,9 +982,9 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Alokasi Default Trainer Kit Meja</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Alokasi Default Unit Trainer Kit</label>
                     <select name="device_id" x-model="editGroupData.device_id" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-[#0c3c26]/20 focus:border-[#0c3c26] focus:outline-none font-mono">
-                        <option value="">-- Tanpa Meja Default --</option>
+                        <option value="">-- Tanpa Unit Default --</option>
                         @foreach ($devices as $device)
                             <option value="{{ $device->id }}">{{ $device->code }} - {{ $device->name }} ({{ $device->bench_location ?? 'Lab' }})</option>
                         @endforeach
@@ -995,9 +1056,9 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Alokasi Meja Trainer Kit</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Alokasi Unit Trainer Kit</label>
                     <select name="assigned_kit_id" x-model="allocateData.assigned_kit_id" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-[#0c3c26]/20 focus:border-[#0c3c26] focus:outline-none font-mono">
-                        <option value="">-- Gunakan Meja Default Kelompok --</option>
+                        <option value="">-- Gunakan Unit Default Kelompok --</option>
                         @foreach ($devices as $device)
                             <option value="{{ $device->code }}">{{ $device->code }} - {{ $device->name }}</option>
                         @endforeach

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Academic;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivitySchedule;
 use App\Models\AuditLog;
 use App\Models\Classroom;
 use App\Models\Department;
@@ -198,6 +199,10 @@ class ClassroomController extends Controller
             'ip_address' => $request->ip() ?? '127.0.0.1',
         ]);
 
+        if ($request->filled('redirect_to')) {
+            return redirect($request->input('redirect_to'))->with('success', "Kelas {$classroom->name} berhasil dibuat.");
+        }
+
         $redirectParams = [];
         if ($user && $user->isSuperuser()) {
             $redirectParams['school_id'] = $schoolId;
@@ -245,7 +250,14 @@ class ClassroomController extends Controller
             'ip_address' => $request->ip() ?? '127.0.0.1',
         ]);
 
+        if ($request->filled('redirect_to')) {
+            return redirect($request->input('redirect_to'))->with('success', "Kelas {$classroom->name} berhasil diperbarui.");
+        }
+
         $redirectParams = ($user && $user->isSuperuser()) ? ['school_id' => $schoolId] : [];
+        if (! empty($classroom->department_id)) {
+            $redirectParams['department_id'] = $classroom->department_id;
+        }
 
         return redirect()->route('classes.index', $redirectParams)->with('success', "Kelas {$classroom->name} berhasil diperbarui.");
     }
@@ -254,32 +266,66 @@ class ClassroomController extends Controller
     {
         $this->authorizeClassroom($request, $classroom);
         $this->authorize('delete', $classroom);
+        $user = $request->user();
 
-        if ($classroom->profiles()->exists()) {
-            return back()->withErrors(['classroom' => 'Kelas masih memiliki siswa terdaftar. Pindahkan alokasi siswa sebelum menghapus kelas.']);
-        }
+        if (! $user?->isSuperuser()) {
+            if ($classroom->profiles()->exists()) {
+                return back()->withErrors(['classroom' => 'Kelas masih memiliki siswa terdaftar. Pindahkan alokasi siswa sebelum menghapus kelas.']);
+            }
 
-        if ($classroom->groups()->exists()) {
-            return back()->withErrors(['classroom' => 'Kelas masih memiliki kelompok praktikum terdaftar. Hapus kelompok terlebih dahulu.']);
+            if ($classroom->groups()->exists()) {
+                return back()->withErrors(['classroom' => 'Kelas masih memiliki kelompok praktikum terdaftar. Hapus kelompok terlebih dahulu.']);
+            }
         }
 
         $className = $classroom->name;
         $schoolId = $classroom->school_id;
-        $user = $request->user();
+        $departmentId = $classroom->department_id;
 
-        $classroom->delete();
+        DB::transaction(function () use ($classroom, $user, $className, $schoolId) {
+            if ($user?->isSuperuser()) {
+                // Safely detach students without deleting user accounts
+                UserProfile::where('classroom_id', $classroom->id)->update([
+                    'classroom_id' => null,
+                    'student_group_id' => null,
+                    'group_name' => null,
+                ]);
 
-        AuditLog::create([
-            'school_id' => $schoolId,
-            'user_id' => $user?->id,
-            'actor_name' => $user?->name ?? 'Sistem',
-            'actor_role' => $user?->role ?? 'guru',
-            'action' => 'Penghapusan Kelas',
-            'details' => "Menghapus kelas {$className}.",
-            'ip_address' => $request->ip() ?? '127.0.0.1',
-        ]);
+                // Unlink activity schedules
+                ActivitySchedule::where('classroom_id', $classroom->id)->update([
+                    'classroom_id' => null,
+                    'student_group_id' => null,
+                ]);
+
+                // Delete student groups inside this class
+                StudentGroup::where('classroom_id', $classroom->id)->delete();
+            }
+
+            $classroom->delete();
+
+            $logDetails = $user?->isSuperuser()
+                ? "Menghapus kelas {$className} oleh Superuser. Seluruh kelompok kerja dibersihkan dan siswa terkait dilepaskan status kelasnya."
+                : "Menghapus kelas {$className}.";
+
+            AuditLog::create([
+                'school_id' => $schoolId,
+                'user_id' => $user?->id,
+                'actor_name' => $user?->name ?? 'Sistem',
+                'actor_role' => $user?->role ?? 'guru',
+                'action' => 'Penghapusan Kelas',
+                'details' => $logDetails,
+                'ip_address' => request()->ip() ?? '127.0.0.1',
+            ]);
+        });
+
+        if ($request->filled('redirect_to')) {
+            return redirect($request->input('redirect_to'))->with('success', "Kelas {$className} berhasil dihapus.");
+        }
 
         $redirectParams = ($user && $user->isSuperuser()) ? ['school_id' => $schoolId] : [];
+        if (! empty($departmentId)) {
+            $redirectParams['department_id'] = $departmentId;
+        }
 
         return redirect()->route('classes.index', $redirectParams)->with('success', "Kelas {$className} berhasil dihapus.");
     }
@@ -335,6 +381,7 @@ class ClassroomController extends Controller
             'students' => $paginatedProfiles,
             'allClassStudents' => $allStudentsInClass,
             'schoolName' => $classroom->school?->name ?? 'Sekolah Saya',
+            'isSuperuser' => (bool) $request->user()?->isSuperuser(),
         ]);
     }
 
@@ -365,6 +412,11 @@ class ClassroomController extends Controller
             'details' => "Menetapkan wali kelas {$classroom->name} ke {$teacherName}.",
             'ip_address' => request()->ip() ?? '127.0.0.1',
         ]);
+
+        if ($request->filled('redirect_to')) {
+            return redirect($request->input('redirect_to'))
+                ->with('success', "Wali kelas untuk {$classroom->name} berhasil diperbarui.");
+        }
 
         return redirect()->route('classes.show', $classroom->id)
             ->with('success', "Wali kelas untuk {$classroom->name} berhasil diperbarui.");
@@ -423,6 +475,11 @@ class ClassroomController extends Controller
             ]);
         });
 
+        if ($request->filled('redirect_to')) {
+            return redirect($request->input('redirect_to'))
+                ->with('success', "Siswa {$validated['name']} berhasil ditambahkan ke kelas {$classroom->name}.");
+        }
+
         return redirect()->route('classes.show', $classroom->id)
             ->with('success', "Siswa {$validated['name']} berhasil ditambahkan ke kelas {$classroom->name}.");
     }
@@ -446,6 +503,11 @@ class ClassroomController extends Controller
             'group_name' => null,
             'assigned_kit_id' => null,
         ]);
+
+        if ($request->filled('redirect_to')) {
+            return redirect($request->input('redirect_to'))
+                ->with('success', "Siswa {$student->name} berhasil dikeluarkan dari kelas {$classroom->name}.");
+        }
 
         return redirect()->route('classes.show', $classroom->id)
             ->with('success', "Siswa {$student->name} berhasil dikeluarkan dari kelas {$classroom->name}.");
@@ -480,6 +542,10 @@ class ClassroomController extends Controller
             'details' => "Menambahkan kelompok {$group->name} pada kelas {$classroom->name}.",
             'ip_address' => $request->ip() ?? '127.0.0.1',
         ]);
+
+        if ($request->filled('redirect_to')) {
+            return redirect($request->input('redirect_to'))->with('success', "Kelompok {$group->name} berhasil dibuat.");
+        }
 
         $redirectParams = ($user && $user->isSuperuser()) ? ['school_id' => $schoolId] : [];
 
@@ -518,6 +584,10 @@ class ClassroomController extends Controller
             'ip_address' => $request->ip() ?? '127.0.0.1',
         ]);
 
+        if ($request->filled('redirect_to')) {
+            return redirect($request->input('redirect_to'))->with('success', "Kelompok {$group->name} berhasil diperbarui.");
+        }
+
         $redirectParams = ($user && $user->isSuperuser()) ? ['school_id' => $schoolId] : [];
 
         return redirect()->route('classes.index', $redirectParams)->with('success', "Kelompok {$group->name} berhasil diperbarui.");
@@ -552,6 +622,10 @@ class ClassroomController extends Controller
             'details' => "Menghapus kelompok {$groupName}".($memberCount > 0 ? " dan melepaskan alokasi {$memberCount} siswa anggota" : '').'.',
             'ip_address' => $request->ip() ?? '127.0.0.1',
         ]);
+
+        if ($request->filled('redirect_to')) {
+            return redirect($request->input('redirect_to'))->with('success', "Kelompok {$groupName} berhasil dihapus.".($memberCount > 0 ? " {$memberCount} anggota telah dikembalikan ke daftar siswa tanpa kelompok." : ''));
+        }
 
         $redirectParams = ($user && $user->isSuperuser()) ? ['school_id' => $schoolId] : [];
 
@@ -744,6 +818,11 @@ class ClassroomController extends Controller
             'ip_address' => $request->ip() ?? '127.0.0.1',
         ]);
 
+        if ($request->filled('redirect_to')) {
+            return redirect($request->input('redirect_to'))
+                ->with('success', "Program keahlian [{$department->code}] {$department->name} berhasil ditambahkan.");
+        }
+
         $redirectParams = ($user && $user->isSuperuser()) ? ['school_id' => $schoolId] : [];
 
         return redirect()->route('classes.index', array_merge($redirectParams, ['tab' => 'departments']))
@@ -780,6 +859,11 @@ class ClassroomController extends Controller
             'ip_address' => $request->ip() ?? '127.0.0.1',
         ]);
 
+        if ($request->filled('redirect_to')) {
+            return redirect($request->input('redirect_to'))
+                ->with('success', "Program keahlian [{$department->code}] berhasil diperbarui.");
+        }
+
         $redirectParams = ($user && $user->isSuperuser()) ? ['school_id' => $schoolId] : [];
 
         return redirect()->route('classes.index', array_merge($redirectParams, ['tab' => 'departments']))
@@ -789,27 +873,72 @@ class ClassroomController extends Controller
     public function destroyDepartment(Request $request, Department $department): RedirectResponse
     {
         $this->authorizeDepartment($request, $department);
+        $user = $request->user();
 
-        if ($department->classrooms()->exists()) {
-            return back()->withErrors(['department' => 'Program keahlian masih memiliki kelas terdaftar. Pindahkan atau hapus kelas terlebih dahulu sebelum menghapus jurusan ini.']);
+        if (! $user?->isSuperuser()) {
+            abort(403, 'Akses ditolak: Hanya Superuser yang memiliki wewenang untuk menghapus jurusan / program keahlian.');
         }
 
         $code = $department->code;
         $name = $department->name;
         $schoolId = $department->school_id;
-        $user = $request->user();
 
-        $department->delete();
+        DB::transaction(function () use ($department, $user, $code, $name, $schoolId) {
+            $classCount = 0;
+            if ($user?->isSuperuser()) {
+                $classrooms = Classroom::where('department_id', $department->id)->get();
+                $classCount = $classrooms->count();
 
-        AuditLog::create([
-            'school_id' => $schoolId,
-            'user_id' => $user?->id,
-            'actor_name' => $user?->name ?? 'Sistem',
-            'actor_role' => $user?->role ?? 'guru',
-            'action' => 'Penghapusan Program Keahlian',
-            'details' => "Menghapus program keahlian: [{$code}] {$name}.",
-            'ip_address' => $request->ip() ?? '127.0.0.1',
-        ]);
+                foreach ($classrooms as $cls) {
+                    // Safely detach students (keep student accounts intact)
+                    UserProfile::where('classroom_id', $cls->id)->update([
+                        'classroom_id' => null,
+                        'student_group_id' => null,
+                        'group_name' => null,
+                    ]);
+
+                    // Unlink schedules
+                    ActivitySchedule::where('classroom_id', $cls->id)->update([
+                        'classroom_id' => null,
+                        'student_group_id' => null,
+                    ]);
+
+                    // Delete groups in this class
+                    StudentGroup::where('classroom_id', $cls->id)->delete();
+
+                    // Delete the class
+                    $cls->delete();
+                }
+
+                // Unlink department text on user profiles
+                UserProfile::where('department', $name)
+                    ->orWhere('department', $code)
+                    ->update(['department' => null]);
+            }
+
+            $department->delete();
+
+            $logDetails = $user?->isSuperuser()
+                ? "Menghapus program keahlian [{$code}] {$name} beserta {$classCount} kelas di dalamnya. Siswa dan guru terkait telah dilepaskan status kelas dan jurusannya."
+                : "Menghapus program keahlian kosong: [{$code}] {$name}.";
+
+            AuditLog::create([
+                'school_id' => $schoolId,
+                'user_id' => $user?->id,
+                'actor_name' => $user?->name ?? 'Sistem',
+                'actor_role' => $user?->role ?? 'guru',
+                'action' => 'Penghapusan Program Keahlian',
+                'details' => $logDetails,
+                'ip_address' => request()->ip() ?? '127.0.0.1',
+            ]);
+        });
+
+        if ($request->filled('redirect_to')) {
+            $redirectTo = $request->input('redirect_to');
+            if (str_starts_with($redirectTo, '/') && ! str_starts_with($redirectTo, '//')) {
+                return redirect($redirectTo)->with('success', "Program keahlian [{$code}] {$name} berhasil dihapus.");
+            }
+        }
 
         $redirectParams = ($user && $user->isSuperuser()) ? ['school_id' => $schoolId] : [];
 

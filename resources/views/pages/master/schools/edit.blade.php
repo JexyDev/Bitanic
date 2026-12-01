@@ -156,6 +156,7 @@
 
                 this.map = L.map('school-wizard-map-canvas', {
                     zoomControl: true,
+                    attributionControl: false,
                     scrollWheelZoom: true,
                     smoothWheelZoom: true,
                     doubleClickZoom: true,
@@ -165,7 +166,6 @@
 
                 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     maxZoom: 19,
-                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
                 }).addTo(this.map);
 
                 L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(this.map);
@@ -1111,7 +1111,7 @@
                                     href="{{ route('master.licenses.show', $license) }}"
                                     class="text-[11px] font-semibold text-amber-800 hover:underline inline-flex items-center gap-1 shrink-0 ml-2"
                                 >
-                                    <span>Workstation Lisensi</span>
+                                    <span>Kelola Lisensi</span>
                                     <i data-lucide="arrow-right" class="w-3 h-3"></i>
                                 </a>
                             @endif

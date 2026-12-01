@@ -155,7 +155,7 @@ class TeacherMasterController extends Controller
                 'user_id' => $user->id,
                 'type' => 'guru',
                 'identifier_number' => ! empty($validated['identifier_number']) ? trim($validated['identifier_number']) : null,
-                'department' => ! empty($validated['department']) ? trim($validated['department']) : 'Agribisnis Tanaman Pangan & Hortikultura',
+                'department' => ! empty($validated['department']) ? trim($validated['department']) : null,
                 'specialization' => ! empty($validated['specialization']) ? trim($validated['specialization']) : null,
                 'classroom_id' => ! empty($validated['classroom_id']) ? (int) $validated['classroom_id'] : null,
                 'phone' => ! empty($validated['phone']) ? trim($validated['phone']) : null,
@@ -187,8 +187,12 @@ class TeacherMasterController extends Controller
 
         $redirectParams = $currentUser->isSuperuser() ? ['school_id' => $targetSchoolId] : [];
 
-        return redirect()->route('master.teachers.index', $redirectParams)
-            ->with('success', "Akun guru {$validated['name']} berhasil ditambahkan.");
+        return $this->resolveSafeRedirect(
+            $request,
+            'master.teachers.index',
+            $redirectParams,
+            "Akun guru {$validated['name']} berhasil ditambahkan."
+        );
     }
 
     /**
@@ -263,8 +267,12 @@ class TeacherMasterController extends Controller
 
         $redirectParams = $currentUser->isSuperuser() ? ['school_id' => $targetSchoolId] : [];
 
-        return redirect()->route('master.teachers.index', $redirectParams)
-            ->with('success', "Data guru {$user->name} berhasil diperbarui.");
+        return $this->resolveSafeRedirect(
+            $request,
+            'master.teachers.index',
+            $redirectParams,
+            "Data guru {$user->name} berhasil diperbarui."
+        );
     }
 
     /**
@@ -323,13 +331,15 @@ class TeacherMasterController extends Controller
             abort(403, 'Akses ditolak: Target pengguna bukan merupakan akun guru.');
         }
 
-        $hasAuditLogs = AuditLog::where('user_id', $user->id)->exists();
-        $hasHomeroom = Classroom::where('homeroom_teacher_id', $user->id)->exists();
+        if (! $currentUser->isSuperuser()) {
+            $hasAuditLogs = AuditLog::where('user_id', $user->id)->exists();
+            $hasHomeroom = Classroom::where('homeroom_teacher_id', $user->id)->exists();
 
-        if ($hasAuditLogs || $hasHomeroom) {
-            return back()->withErrors([
-                'user' => 'Guru memiliki riwayat penugasan atau log aktivitas. Gunakan tombol Nonaktifkan Akun untuk mengarsipkan akun ini tanpa merusak integritas data.',
-            ]);
+            if ($hasAuditLogs || $hasHomeroom) {
+                return back()->withErrors([
+                    'user' => 'Guru memiliki riwayat penugasan atau log aktivitas. Gunakan tombol Nonaktifkan Akun untuk mengarsipkan akun ini tanpa merusak integritas data.',
+                ]);
+            }
         }
 
         $userName = $user->name;
@@ -337,8 +347,16 @@ class TeacherMasterController extends Controller
         $schoolId = $user->school_id;
 
         DB::transaction(function () use ($user, $currentUser, $userName, $userEmail, $schoolId) {
+            if ($currentUser->isSuperuser()) {
+                Classroom::where('homeroom_teacher_id', $user->id)->update(['homeroom_teacher_id' => null]);
+            }
+
             $user->profile()?->delete();
             $user->delete();
+
+            $logDetails = $currentUser->isSuperuser()
+                ? "Akun guru {$userName} ({$userEmail}) berhasil dihapus oleh Superuser. Penugasan wali kelas terkait (jika ada) telah dikosongkan."
+                : "Akun guru tanpa riwayat {$userName} ({$userEmail}) berhasil dihapus.";
 
             AuditLog::create([
                 'school_id' => $schoolId,
@@ -346,14 +364,42 @@ class TeacherMasterController extends Controller
                 'actor_name' => $currentUser->name,
                 'actor_role' => $currentUser->role,
                 'action' => 'Penghapusan Akun Guru',
-                'details' => "Akun guru tanpa riwayat {$userName} ({$userEmail}) berhasil dihapus.",
+                'details' => $logDetails,
                 'ip_address' => request()->ip() ?? '127.0.0.1',
             ]);
         });
 
         $redirectParams = $currentUser->isSuperuser() ? ['school_id' => $schoolId] : [];
 
-        return redirect()->route('master.teachers.index', $redirectParams)
-            ->with('success', "Akun guru {$userName} berhasil dihapus.");
+        return $this->resolveSafeRedirect(
+            $request,
+            'master.teachers.index',
+            $redirectParams,
+            "Akun guru {$userName} berhasil dihapus."
+        );
+    }
+
+    /**
+     * Resolve a safe redirect destination that preserves hub context while guarding against open redirects.
+     *
+     * @param  array<string, mixed>  $fallbackParams
+     */
+    private function resolveSafeRedirect(Request $request, string $fallbackRoute, array $fallbackParams, string $successMessage): RedirectResponse
+    {
+        $redirectTo = $request->input('redirect_to');
+        if ($redirectTo) {
+            $parsedHost = parse_url($redirectTo, PHP_URL_HOST);
+            $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+            $currentHost = $request->getHost();
+
+            $isLoopback = in_array($parsedHost, ['localhost', '127.0.0.1', '::1'], true)
+                && (in_array($currentHost, ['localhost', '127.0.0.1', '::1'], true) || in_array($appHost, ['localhost', '127.0.0.1', '::1'], true));
+
+            if (str_starts_with($redirectTo, '/') || ! $parsedHost || $parsedHost === $currentHost || $parsedHost === $appHost || $isLoopback) {
+                return redirect($redirectTo)->with('success', $successMessage);
+            }
+        }
+
+        return redirect()->route($fallbackRoute, $fallbackParams)->with('success', $successMessage);
     }
 }

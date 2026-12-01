@@ -16,42 +16,110 @@
             description: cls.description || ''
         };
         this.showEditClassModal = true;
+    },
+
+    deleteModal: {
+        open: false,
+        title: '',
+        itemName: '',
+        itemDetails: '',
+        actionUrl: '',
+        countdown: 5,
+        timer: null,
+        startTimer() {
+            this.countdown = 5;
+            if (this.timer) clearInterval(this.timer);
+            this.timer = setInterval(() => {
+                if (this.countdown > 0) {
+                    this.countdown--;
+                } else {
+                    clearInterval(this.timer);
+                    this.timer = null;
+                }
+            }, 1000);
+        },
+        close() {
+            this.open = false;
+            if (this.timer) clearInterval(this.timer);
+            this.timer = null;
+        }
+    },
+
+    confirmDelete(url, title, name, details) {
+        this.deleteModal.actionUrl = url;
+        this.deleteModal.title = title;
+        this.deleteModal.itemName = name;
+        this.deleteModal.itemDetails = details;
+        this.deleteModal.open = true;
+        this.deleteModal.startTimer();
     }
 }">
 
     <!-- Page Header (Level 2 Hierarki) -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 mb-1">
-                <a href="{{ route('classes.index', array_filter(['school_id' => $selectedSchoolId])) }}" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors inline-flex items-center gap-1">
-                    <i data-lucide="arrow-left" class="w-3 h-3"></i>
-                    <span>Katalog Jurusan</span>
-                </a>
-                <span class="text-xs text-slate-400">/</span>
-                <span class="text-xs font-medium text-slate-500 font-mono">{{ $department->code }}</span>
+            <div class="flex items-center gap-1.5 mb-1.5 flex-wrap text-xs">
+                @if(!empty($isSuperuser) && !empty($selectedSchoolId))
+                    <a href="{{ route('master.schools.show', ['school' => $selectedSchoolId, 'tab' => 'classes']) }}" class="font-medium text-slate-500 hover:text-emerald-700 transition-colors">
+                        Hub Sekolah
+                    </a>
+                    <span class="text-slate-400">/</span>
+                    <a href="{{ route('classes.index', array_filter(['school_id' => $selectedSchoolId])) }}" class="font-medium text-slate-500 hover:text-emerald-700 transition-colors">
+                        Katalog Jurusan
+                    </a>
+                    <span class="text-slate-400">/</span>
+                @else
+                    <a href="{{ route('classes.index') }}" class="font-medium text-slate-500 hover:text-emerald-700 transition-colors">
+                        Katalog Jurusan
+                    </a>
+                    <span class="text-slate-400">/</span>
+                @endif
+                <span class="font-semibold text-emerald-700 font-mono">{{ $department->code }}</span>
             </div>
             <div class="flex items-center gap-2.5">
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/60">
                     {{ $department->code }}
                 </span>
                 <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight font-sans">
-                    Rombel: {{ $department->name }}
+                    Kelas: {{ $department->name }}
                 </h1>
             </div>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                Pilih rombel untuk masuk ke ruang kelas kerja (kelola wali kelas, tambah siswa langsung, dan kelompok praktikum)
+                Pilih kelas untuk masuk ke ruang kelas kerja (kelola wali kelas, tambah siswa langsung, dan kelompok praktikum)
             </p>
         </div>
 
         <!-- Action Toolbar -->
         <div class="flex items-center gap-2.5 shrink-0 flex-wrap">
-            <a
-                href="{{ route('classes.index', array_filter(['school_id' => $selectedSchoolId])) }}"
-                class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center gap-2 transition-colors border border-slate-200/80 shadow-2xs"
-            >
-                <i data-lucide="chevron-left" class="w-4 h-4 text-slate-500"></i>
-                <span>Ganti Jurusan</span>
-            </a>
+            @if(!empty($isSuperuser) && !empty($selectedSchoolId))
+                <a
+                    href="{{ route('master.schools.show', ['school' => $selectedSchoolId, 'tab' => 'classes']) }}"
+                    class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center gap-2 transition-colors border border-slate-200/80 shadow-2xs"
+                >
+                    <i data-lucide="chevron-left" class="w-4 h-4 text-slate-500"></i>
+                    <span>Kembali ke Hub Sekolah</span>
+                </a>
+            @else
+                <a
+                    href="{{ route('classes.index') }}"
+                    class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center gap-2 transition-colors border border-slate-200/80 shadow-2xs"
+                >
+                    <i data-lucide="chevron-left" class="w-4 h-4 text-slate-500"></i>
+                    <span>Kembali ke Katalog Jurusan</span>
+                </a>
+            @endif
+
+            @if(!empty($isSuperuser))
+                <button
+                    type="button"
+                    @click="confirmDelete('{{ route('classes.departments.destroy', $department->id) }}', 'Hapus Program Keahlian / Jurusan', '{{ addslashes($department->name) }} ({{ $department->code }})', 'Seluruh {{ $classrooms->total() }} kelas di bawah jurusan ini akan otomatis terhapus. Data guru dan siswa tidak akan dihapus, hanya dilepaskan status kelas dan jurusannya.')"
+                    class="px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 font-semibold text-xs flex items-center gap-1.5 transition-colors border border-rose-200/80 shadow-2xs cursor-pointer"
+                    title="Hapus Jurusan {{ $department->code }}"
+                >
+                    <i data-lucide="trash-2" class="w-4 h-4 text-rose-500"></i>
+                    <span>Hapus Jurusan {{ $department->code }}</span>
+                </button>
+            @endif
 
             <button
                 type="button"
@@ -148,7 +216,7 @@
                                     {{ $cls->name }}
                                 </h2>
                             </div>
-                            <div class="flex items-center gap-1">
+                            <div class="flex items-center gap-1 shrink-0">
                                 <button
                                     type="button"
                                     @click="openEditClass({{ json_encode($cls) }})"
@@ -157,6 +225,16 @@
                                 >
                                     <i data-lucide="edit-3" class="w-4 h-4"></i>
                                 </button>
+                                @if(!empty($isSuperuser))
+                                    <button
+                                        type="button"
+                                        @click="confirmDelete('{{ route('classes.destroy', $cls->id) }}', 'Hapus Kelas', '{{ $cls->name }} ({{ $cls->academic_year }})', 'Menghapus kelas ini akan melepaskan status kelas seluruh siswa dan jadwal praktikum terkait. Data akun siswa dan guru TIDAK akan terhapus, hanya dilepas dari kelas ini.')"
+                                        class="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                                        title="Hapus Kelas"
+                                    >
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                @endif
                             </div>
                         </div>
 
@@ -242,7 +320,7 @@
                     <thead>
                         <tr class="border-b border-slate-200/80 bg-slate-50/80 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
                             <th class="py-3 px-4 w-12 text-center">No</th>
-                            <th class="py-3 px-4">Nama Rombel / Kelas</th>
+                            <th class="py-3 px-4">Nama Kelas</th>
                             <th class="py-3 px-4">Tahun Ajaran</th>
                             <th class="py-3 px-4">Wali Kelas</th>
                             <th class="py-3 px-4 text-center">Siswa Terdaftar</th>
@@ -293,6 +371,16 @@
                                         >
                                             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                         </button>
+                                        @if(!empty($isSuperuser))
+                                            <button
+                                                type="button"
+                                                @click="confirmDelete('{{ route('classes.destroy', $cls->id) }}', 'Hapus Kelas', '{{ $cls->name }} ({{ $cls->academic_year }})', 'Menghapus kelas ini akan melepaskan status kelas seluruh siswa dan jadwal praktikum terkait. Data akun siswa dan guru TIDAK akan terhapus, hanya dilepas dari kelas ini.')"
+                                                class="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                                                title="Hapus Kelas"
+                                            >
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        @endif
                                         <a
                                             href="{{ route('classes.show', $cls->id) }}"
                                             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0c3c26] hover:bg-[#082819] text-white font-medium text-xs transition-colors"
@@ -343,7 +431,7 @@
                 <input type="hidden" name="department_id" value="{{ $department->id }}">
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kelas / Rombel *</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kelas *</label>
                     <input type="text" name="name" required placeholder="Contoh: X {{ $department->code }} 1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-[#0c3c26]/20 focus:border-[#0c3c26] focus:outline-none">
                 </div>
 
@@ -363,7 +451,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan / Deskripsi Rombel</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan / Deskripsi Kelas</label>
                     <textarea name="description" rows="2" placeholder="Keterangan singkat kelas..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-[#0c3c26]/20 focus:border-[#0c3c26] focus:outline-none resize-none"></textarea>
                 </div>
 
@@ -415,7 +503,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan / Deskripsi Rombel</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan / Deskripsi Kelas</label>
                     <textarea name="description" x-model="editClassData.description" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-[#0c3c26]/20 focus:border-[#0c3c26] focus:outline-none resize-none"></textarea>
                 </div>
 
@@ -426,5 +514,8 @@
             </form>
         </div>
     </div>
+
+    <!-- Modal Konfirmasi Hapus dengan Countdown 5 Detik -->
+    <x-delete-confirm-modal />
 </div>
 @endsection

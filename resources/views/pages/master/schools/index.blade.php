@@ -8,10 +8,10 @@
             <div class="flex items-center gap-2 text-xs text-slate-500 font-medium mb-1">
                 <span>Data Master</span>
                 <span>/</span>
-                <span class="text-slate-800 font-semibold">Sekolah</span>
+                <span class="text-slate-800 font-semibold">Sekolah Mitra</span>
             </div>
             <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                Master Sekolah (Tenant Registry)
+                Direktori Sekolah Mitra
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
                 Pengelolaan direktori institusi pendidikan vokasi dan tenant sekolah mitra Bitanic.
@@ -262,43 +262,30 @@
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                        <th class="py-3 px-4">Nama Sekolah</th>
-                        <th class="py-3 px-4">NPSN</th>
-                        <th class="py-3 px-4">Wilayah Administratif</th>
-                        <th class="py-3 px-4 text-center">Pengguna</th>
-                        <th class="py-3 px-4 text-center">Trainer Kit</th>
-                        <th class="py-3 px-4 text-center">Status</th>
-                        <th class="py-3 px-4 text-center">Aksi</th>
+                        <th class="py-2.5 px-4">Sekolah / NPSN</th>
+                        <th class="py-2.5 px-4">Wilayah Administratif</th>
+                        <th class="py-2.5 px-4 text-center">Pengguna</th>
+                        <th class="py-2.5 px-4 text-center">Trainer Kit</th>
+                        <th class="py-2.5 px-4 text-center">Status</th>
+                        <th class="py-2.5 px-4 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-xs">
                     @forelse($schools as $school)
                         <tr class="hover:bg-slate-50/80 transition-colors">
-                            <td class="py-3.5 px-4">
-                                <a href="{{ route('master.schools.show', $school) }}" data-turbo-prefetch="false" class="group block" title="Buka Workspace Hub {{ $school->name }}">
-                                    <div class="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors flex items-center gap-1.5">
+                            <td class="py-3 px-4">
+                                <a href="{{ route('master.schools.show', $school) }}" data-turbo-prefetch="false" class="block group" title="Buka Workspace Hub {{ $school->name }}">
+                                    <div class="flex items-center gap-1.5 font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors">
                                         <span>{{ $school->name }}</span>
-                                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 opacity-0 group-hover:opacity-100 transition-all"></i>
+                                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-emerald-600 shrink-0"></i>
                                     </div>
-                                    <div class="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
-                                        <span class="font-mono bg-slate-100 px-1.5 py-0.2 rounded text-slate-600">
-                                            {{ $school->slug }}
-                                        </span>
+                                    <div class="text-[11px] text-slate-400 font-mono mt-0.5">
+                                        NPSN: {{ $school->npsn ?: '—' }}
                                     </div>
                                 </a>
                             </td>
 
-                            <td class="py-3.5 px-4 font-mono font-medium font-tabular">
-                                @if($school->npsn)
-                                    <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-800">
-                                        {{ $school->npsn }}
-                                    </span>
-                                @else
-                                    <span class="text-slate-400 italic">Belum diisi</span>
-                                @endif
-                            </td>
-
-                            <td class="py-3.5 px-4 text-slate-700">
+                            <td class="py-3 px-4 text-slate-700">
                                 <div class="font-medium text-slate-900">
                                     {{ $school->regencyRelation?->name ?? ($school->city ?: '—') }}
                                 </div>
@@ -308,35 +295,43 @@
                                         <span class="text-slate-400">&bull; Kec. {{ $school->districtRelation->name }}</span>
                                     @endif
                                 </div>
-                                @if($school->hasVerifiedCoordinates())
-                                    <div class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200/80 text-[10px] text-emerald-700 font-medium font-tabular" title="Koordinat aktif di peta persebaran">
-                                        <i data-lucide="map-pin" class="w-2.5 h-2.5 text-emerald-600 shrink-0"></i>
+                                @if($school->latitude !== null && $school->longitude !== null)
+                                    <div class="mt-0.5 flex items-center gap-1 text-[11px] text-slate-400 font-tabular">
+                                        <i data-lucide="map-pin" class="w-3 h-3 text-slate-400 shrink-0"></i>
                                         <span>{{ number_format($school->latitude, 4) }}, {{ number_format($school->longitude, 4) }}</span>
-                                    </div>
-                                @elseif($school->latitude !== null && $school->longitude !== null)
-                                    <div class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200/80 text-[10px] text-amber-700 font-medium font-tabular" title="Menunggu verifikasi">
-                                        <i data-lucide="map-pin" class="w-2.5 h-2.5 text-amber-600 shrink-0"></i>
-                                        <span>Menunggu Verifikasi</span>
                                     </div>
                                 @endif
                             </td>
 
-                            <td class="py-3.5 px-4 text-center font-tabular font-medium text-slate-800">
+                            <td class="py-3 px-4 text-center font-tabular font-medium text-slate-800">
                                 <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
                                     {{ $school->users_count }}
                                 </span>
                             </td>
 
-                            <td class="py-3.5 px-4 text-center font-tabular font-medium text-slate-800">
-                                @if($school->trainer_kit_inventories_count > 0)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-bold" title="{{ $school->trainer_kit_inventories_count }} unit boks Trainer Kit milik sekolah">
-                                        <i data-lucide="cpu" class="w-3 h-3 text-emerald-600"></i>
-                                        <span>{{ $school->trainer_kit_inventories_count }} Kit</span>
-                                    </span>
-                                @elseif($school->devices_count > 0)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200" title="{{ $school->devices_count }} meja praktikum terdaftar">
-                                        <span>{{ $school->devices_count }} Meja</span>
-                                    </span>
+                            <td class="py-3 px-4 text-center font-tabular font-medium text-slate-800">
+                                @php
+                                    $activeKits = $school->devices_count > 0 ? $school->devices_count : ($school->handed_over_kits_count ?? 0);
+                                    $pendingKits = $school->pending_kits_count ?? max(0, ($school->trainer_kit_inventories_count ?? 0) - $activeKits);
+                                @endphp
+                                @if($activeKits > 0)
+                                    <div class="inline-flex flex-col items-center gap-0.5">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-bold" title="{{ $activeKits }} unit boks Trainer Kit aktif / serah terima fisik (BAST)">
+                                            <i data-lucide="cpu" class="w-3 h-3 text-emerald-600"></i>
+                                            <span>{{ $activeKits }} Kit</span>
+                                        </span>
+                                        @if($pendingKits > 0)
+                                            <span class="text-[10px] text-slate-500 font-normal" title="{{ $pendingKits }} unit telah dialokasikan namun belum serah terima fisik (BAST)">
+                                                +{{ $pendingKits }} menunggu BAST
+                                            </span>
+                                        @endif
+                                    </div>
+                                @elseif($pendingKits > 0)
+                                    <div class="inline-flex flex-col items-center gap-0.5">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-xs font-normal" title="{{ $pendingKits }} unit terjual tapi belum serah terima fisik (BAST)">
+                                            <span>{{ $pendingKits }} Menunggu BAST</span>
+                                        </span>
+                                    </div>
                                 @else
                                     <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-400">
                                         0 Kit
@@ -344,7 +339,7 @@
                                 @endif
                             </td>
 
-                            <td class="py-3.5 px-4 text-center">
+                            <td class="py-3 px-4 text-center">
                                 @if($school->status === 'active')
                                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -358,8 +353,17 @@
                                 @endif
                             </td>
 
-                            <td class="py-3.5 px-4 text-center">
+                            <td class="py-3 px-4 text-center">
                                 <div class="flex items-center justify-center gap-1.5">
+                                    <a
+                                        href="{{ route('master.schools.show', $school) }}"
+                                        data-turbo-prefetch="false"
+                                        class="p-1.5 rounded-lg text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 transition-colors"
+                                        title="Buka Workspace Hub"
+                                    >
+                                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                                    </a>
+
                                     <a
                                         href="{{ route('master.schools.edit', $school) }}"
                                         data-turbo-prefetch="false"
@@ -369,38 +373,52 @@
                                         <i data-lucide="edit" class="w-4 h-4"></i>
                                     </a>
 
-                                    <form action="{{ route('master.schools.toggle-status', $school) }}" method="POST" class="inline">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button
-                                            type="submit"
-                                            class="p-1.5 rounded-lg transition-colors {{ $school->status === 'active' ? 'text-amber-600 hover:bg-amber-50' : 'text-emerald-600 hover:bg-emerald-50' }}"
-                                            title="{{ $school->status === 'active' ? 'Nonaktifkan Sekolah' : 'Aktifkan Sekolah' }}"
-                                            onclick="return confirm('Apakah Anda yakin ingin {{ $school->status === 'active' ? 'menonaktifkan' : 'mengaktifkan' }} sekolah {{ $school->name }}?');"
-                                        >
-                                            <i data-lucide="{{ $school->status === 'active' ? 'power-off' : 'power' }}" class="w-4 h-4"></i>
-                                        </button>
-                                    </form>
+                                    <button
+                                        type="button"
+                                        @click="$dispatch('open-confirm-modal', {
+                                            actionUrl: '{{ route('master.schools.toggle-status', $school) }}',
+                                            method: 'PATCH',
+                                            theme: 'info',
+                                            countdown: 0,
+                                            title: 'Ubah Status Operasional Sekolah',
+                                            badge: 'Status Operasional',
+                                            itemName: '{{ $school->name }}',
+                                            itemDetails: 'Mengubah status sekolah menjadi {{ $school->status === 'active' ? 'Nonaktif (akses layanan sekolah ditangguhkan)' : 'Aktif (seluruh layanan dapat digunakan)' }}.',
+                                            confirmText: 'Ya, {{ $school->status === 'active' ? 'Nonaktifkan Sekolah' : 'Aktifkan Sekolah' }}'
+                                        })"
+                                        class="p-1.5 rounded-lg transition-colors cursor-pointer {{ $school->status === 'active' ? 'text-amber-600 hover:bg-amber-50' : 'text-emerald-600 hover:bg-emerald-50' }}"
+                                        title="{{ $school->status === 'active' ? 'Nonaktifkan Sekolah' : 'Aktifkan Sekolah' }}"
+                                    >
+                                        <i data-lucide="{{ $school->status === 'active' ? 'power-off' : 'power' }}" class="w-4 h-4"></i>
+                                    </button>
 
                                     @if($school->users_count === 0 && $school->devices_count === 0 && $school->schedules_count === 0 && $school->audit_logs_count === 0)
-                                        <form action="{{ route('master.schools.destroy', $school) }}" method="POST" class="inline" onsubmit="return confirm('Hapus sekolah {{ $school->name }} secara permanen? Tindakan ini tidak dapat dibatalkan.');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button
-                                                type="submit"
-                                                class="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors"
-                                                title="Hapus Sekolah"
-                                            >
-                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                            </button>
-                                        </form>
+                                        <button
+                                            type="button"
+                                            @click="$dispatch('open-confirm-modal', {
+                                                actionUrl: '{{ route('master.schools.destroy', $school) }}',
+                                                method: 'DELETE',
+                                                theme: 'danger',
+                                                countdown: 5,
+                                                title: 'Hapus Sekolah Mitra',
+                                                badge: 'Tindakan Kritis & Permanen',
+                                                itemName: '{{ $school->name }} ({{ $school->npsn ?: 'Tanpa NPSN' }})',
+                                                itemDetails: 'Menghapus data sekolah mitra ini secara permanen dari basis data Bitanic. Tindakan ini tidak dapat dibatalkan.',
+                                                confirmText: 'Ya, Hapus Permanen Sekarang'
+                                            })"
+                                            class="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                                            title="Hapus Sekolah"
+                                            aria-label="Hapus {{ $school->name }}"
+                                        >
+                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        </button>
                                     @endif
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-12 text-center text-slate-500">
+                            <td colspan="6" class="py-12 text-center text-slate-500">
                                 <div class="flex flex-col items-center justify-center">
                                     <i data-lucide="building" class="w-9 h-9 text-slate-300 mb-2"></i>
                                     <p class="text-sm font-medium text-slate-700">Tidak ada sekolah yang ditemukan</p>

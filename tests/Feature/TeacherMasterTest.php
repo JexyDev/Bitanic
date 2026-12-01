@@ -207,6 +207,101 @@ class TeacherMasterTest extends TestCase
         $this->actingAs($this->siswaA)->get(route('master.teachers.index'))->assertStatus(403);
     }
 
+    public function test_admin_sekolah_can_create_teacher_with_redirect_to_hub(): void
+    {
+        $targetHub = "/master/schools/{$this->schoolA->id}?tab=teachers&subtab=teachers";
+
+        $response = $this->actingAs($this->adminA)->post(route('master.teachers.store'), [
+            'name' => 'Guru Redirect Hub',
+            'email' => 'guru.redirect@smk.id',
+            'redirect_to' => $targetHub,
+        ]);
+
+        $response->assertRedirect($targetHub);
+        $response->assertSessionHas('success');
+    }
+
+    public function test_admin_sekolah_can_create_teacher_with_same_host_absolute_redirect_to(): void
+    {
+        $targetUrl = "http://localhost:8000/master/schools/{$this->schoolA->id}?tab=teachers&subtab=teachers";
+
+        $response = $this->actingAs($this->adminA)
+            ->withServerVariables(['HTTP_HOST' => 'localhost:8000'])
+            ->post(route('master.teachers.store', [], false), [
+                'name' => 'Guru Localhost Hub',
+                'email' => 'guru.localhost@smk.id',
+                'redirect_to' => $targetUrl,
+            ]);
+
+        $response->assertRedirect($targetUrl);
+    }
+
+    public function test_external_open_redirect_is_rejected_on_teacher_create(): void
+    {
+        $response = $this->actingAs($this->adminA)->post(route('master.teachers.store'), [
+            'name' => 'Guru Malicious Redirect',
+            'email' => 'guru.malicious@smk.id',
+            'redirect_to' => 'https://malicious-attacker.com/evil',
+        ]);
+
+        $response->assertRedirect(route('master.teachers.index'));
+    }
+
+    public function test_teacher_destroy_respects_redirect_to(): void
+    {
+        $guruToDelete = User::create([
+            'name' => 'Guru Untuk Dihapus',
+            'email' => 'guru.hapus@smk.id',
+            'password' => Hash::make('Secret123456!'),
+            'role' => 'guru',
+            'school_id' => $this->schoolA->id,
+            'is_active' => true,
+        ]);
+
+        $targetHub = "/master/schools/{$this->schoolA->id}?tab=teachers&subtab=teachers";
+
+        $response = $this->actingAs($this->adminA)->delete(route('master.teachers.destroy', $guruToDelete->id), [
+            'redirect_to' => $targetHub,
+        ]);
+
+        $response->assertRedirect($targetHub);
+        $this->assertDatabaseMissing('users', ['id' => $guruToDelete->id]);
+    }
+
+    public function test_superuser_can_delete_homeroom_teacher_and_classroom_homeroom_is_unassigned(): void
+    {
+        $classroom = Classroom::create([
+            'school_id' => $this->schoolA->id,
+            'name' => 'X ATPH Wali',
+            'department' => 'ATPH',
+            'homeroom_teacher_id' => $this->guruA->id,
+        ]);
+
+        $this->assertEquals($this->guruA->id, $classroom->fresh()->homeroom_teacher_id);
+
+        $response = $this->actingAs($this->superuser)->delete(route('master.teachers.destroy', $this->guruA->id));
+
+        $response->assertRedirect(route('master.teachers.index', ['school_id' => $this->schoolA->id]));
+        $this->assertDatabaseMissing('users', ['id' => $this->guruA->id]);
+        $this->assertNull($classroom->fresh()->homeroom_teacher_id);
+    }
+
+    public function test_admin_sekolah_cannot_delete_homeroom_teacher(): void
+    {
+        $classroom = Classroom::create([
+            'school_id' => $this->schoolA->id,
+            'name' => 'X ATPH Wali Tetap',
+            'department' => 'ATPH',
+            'homeroom_teacher_id' => $this->guruA->id,
+        ]);
+
+        $response = $this->actingAs($this->adminA)->delete(route('master.teachers.destroy', $this->guruA->id));
+
+        $response->assertSessionHasErrors('user');
+        $this->assertDatabaseHas('users', ['id' => $this->guruA->id]);
+        $this->assertEquals($this->guruA->id, $classroom->fresh()->homeroom_teacher_id);
+    }
+
     public function test_guest_is_redirected_to_login(): void
     {
         $this->get(route('master.teachers.index'))->assertRedirect(route('login'));

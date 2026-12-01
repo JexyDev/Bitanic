@@ -415,11 +415,11 @@
                 <div x-show="sidebarCollapsed" class="hidden lg:block w-8 h-px bg-slate-200 mx-auto my-2" aria-hidden="true"></div>
 
                 @if($isSchoolAdmin)
-                    <!-- Master Data Sekolah (Collapsible Accordion: Guru, Siswa, Kelas & Rombel, Armada Trainer Kit) -->
+                    <!-- Master Data Sekolah (Collapsible Accordion: Guru, Siswa, Kelas & Rombel) -->
                     <div
                         id="master-data-dropdown-container"
                         x-data="{
-                            open: {{ (Request::is('master-data*') || Request::is('classes*') || Request::is('trainer-kits*')) ? 'true' : 'false' }} || (() => { try { return sessionStorage.getItem('bitanic_master_data_open') === 'true'; } catch(e) { return false; } })(),
+                            open: {{ (Request::is('master-data*') || Request::is('classes*')) ? 'true' : 'false' }} || (() => { try { return sessionStorage.getItem('bitanic_master_data_open') === 'true'; } catch(e) { return false; } })(),
                             toggle() {
                                 this.open = !this.open;
                                 try { sessionStorage.setItem('bitanic_master_data_open', this.open ? 'true' : 'false'); } catch(e) {}
@@ -477,46 +477,34 @@
                                 <span class="truncate">Data Siswa</span>
                             </a>
 
-                            <!-- Sub-menu Kelas & Rombel -->
+                            <!-- Sub-menu Manajemen Kelas -->
                             <a
                                 href="{{ url('/classes') }}"
-                                title="Kelas &amp; Rombel"
+                                title="Manajemen Kelas"
                                 @click="open = true; try { sessionStorage.setItem('bitanic_master_data_open', 'true'); } catch(e) {}"
                                 class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors
                                     {{ Request::is('classes*') ? 'bg-[#0c3c26] text-white font-semibold shadow-2xs' : 'text-slate-600 font-medium hover:bg-slate-100 hover:text-slate-900' }}"
                                 aria-current="{{ Request::is('classes*') ? 'page' : 'false' }}"
                             >
                                 <i data-lucide="school" class="w-3.5 h-3.5 shrink-0 {{ Request::is('classes*') ? 'text-white' : 'text-slate-400' }}"></i>
-                                <span class="truncate">Kelas &amp; Rombel</span>
+                                <span class="truncate">Manajemen Kelas</span>
                             </a>
 
-                            <!-- Sub-menu Armada Trainer Kit -->
-                            <a
-                                href="{{ url('/trainer-kits') }}"
-                                title="Armada Trainer Kit"
-                                @click="open = true; try { sessionStorage.setItem('bitanic_master_data_open', 'true'); } catch(e) {}"
-                                class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors
-                                    {{ Request::is('trainer-kits*') ? 'bg-[#0c3c26] text-white font-semibold shadow-2xs' : 'text-slate-600 font-medium hover:bg-slate-100 hover:text-slate-900' }}"
-                                aria-current="{{ Request::is('trainer-kits*') ? 'page' : 'false' }}"
-                            >
-                                <i data-lucide="cpu" class="w-3.5 h-3.5 shrink-0 {{ Request::is('trainer-kits*') ? 'text-white' : 'text-slate-400' }}"></i>
-                                <span class="truncate">Armada Trainer Kit</span>
-                            </a>
                         </div>
                     </div>
                 @else
                     @if($canViewClasses)
-                        <!-- Kelas & Rombel (Hierarki: Jurusan -> Kelas -> Anggota Siswa & Kelompok) -->
+                        <!-- Manajemen Kelas (Hierarki: Jurusan -> Kelas -> Anggota Siswa & Kelompok) -->
                         <a
                             href="{{ url('/classes') }}"
-                            title="Kelas &amp; Rombel"
+                            title="Manajemen Kelas"
                             :class="sidebarCollapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5'"
                             class="flex items-center rounded-xl transition-colors group
                                 {{ Request::is('classes*') ? 'bg-[#0c3c26] text-white font-semibold shadow-xs shadow-[#0c3c26]/20' : 'text-slate-600 font-medium hover:bg-slate-100 hover:text-slate-900' }}"
                             aria-current="{{ Request::is('classes*') ? 'page' : 'false' }}"
                         >
                             <i data-lucide="school" class="w-4.5 h-4.5 shrink-0 {{ Request::is('classes*') ? 'text-white' : 'text-slate-400 group-hover:text-slate-700' }}" aria-hidden="true"></i>
-                            <span x-show="!sidebarCollapsed" class="text-sm truncate">Kelas &amp; Rombel</span>
+                            <span x-show="!sidebarCollapsed" class="text-sm truncate">Manajemen Kelas</span>
                         </a>
                     @endif
 

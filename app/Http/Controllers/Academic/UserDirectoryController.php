@@ -180,7 +180,7 @@ class UserDirectoryController extends Controller
                 'user_id' => $user->id,
                 'type' => $profileType,
                 'identifier_number' => ! empty($validated['identifier_number']) ? trim($validated['identifier_number']) : null,
-                'department' => ! empty($validated['department']) ? trim($validated['department']) : 'Agribisnis Tanaman Pangan & Hortikultura',
+                'department' => ! empty($validated['department']) ? trim($validated['department']) : ($classroom?->departmentProgram?->name ?? $classroom?->department ?? null),
                 'specialization' => ! empty($validated['specialization']) ? trim($validated['specialization']) : null,
                 'class_grade' => $classroom?->name,
                 'classroom_id' => $classroom?->id,
@@ -296,6 +296,21 @@ class UserDirectoryController extends Controller
             ]);
         });
 
+        $redirectTo = $request->input('redirect_to');
+        if ($redirectTo) {
+            $parsedHost = parse_url($redirectTo, PHP_URL_HOST);
+            $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+            $currentHost = $request->getHost();
+
+            $isLoopback = in_array($parsedHost, ['localhost', '127.0.0.1', '::1'], true)
+                && (in_array($currentHost, ['localhost', '127.0.0.1', '::1'], true) || in_array($appHost, ['localhost', '127.0.0.1', '::1'], true));
+
+            if (str_starts_with($redirectTo, '/') || ! $parsedHost || $parsedHost === $currentHost || $parsedHost === $appHost || $isLoopback) {
+                return redirect($redirectTo)
+                    ->with('success', "Data pengguna {$user->name} berhasil diperbarui.");
+            }
+        }
+
         $redirectParams = $currentUser->isSuperuser() ? ['school_id' => $targetSchoolId] : [];
 
         return redirect()->route('users.index', $redirectParams)
@@ -364,15 +379,17 @@ class UserDirectoryController extends Controller
             abort(403, 'Akses ditolak: Administrator sekolah tidak diizinkan menghapus akun administrator.');
         }
 
-        $hasReports = $user->studentReports()->exists();
-        $hasAuditLogs = AuditLog::where('user_id', $user->id)->exists();
-        $hasHomeroom = Classroom::where('homeroom_teacher_id', $user->id)->exists();
-        $hasGroupLeader = StudentGroup::where('leader_id', $user->id)->exists();
+        if (! $currentUser->isSuperuser()) {
+            $hasReports = $user->studentReports()->exists();
+            $hasAuditLogs = AuditLog::where('user_id', $user->id)->exists();
+            $hasHomeroom = Classroom::where('homeroom_teacher_id', $user->id)->exists();
+            $hasGroupLeader = StudentGroup::where('leader_id', $user->id)->exists();
 
-        if ($hasReports || $hasAuditLogs || $hasHomeroom || $hasGroupLeader) {
-            return back()->withErrors([
-                'user' => 'Pengguna memiliki riwayat laporan, audit, atau penugasan akademik aktif. Gunakan fitur Nonaktifkan Akun untuk mengarsipkan pengguna tanpa menghapus riwayat.',
-            ]);
+            if ($hasReports || $hasAuditLogs || $hasHomeroom || $hasGroupLeader) {
+                return back()->withErrors([
+                    'user' => 'Pengguna memiliki riwayat laporan, audit, atau penugasan akademik aktif. Gunakan fitur Nonaktifkan Akun untuk mengarsipkan pengguna tanpa menghapus riwayat.',
+                ]);
+            }
         }
 
         $userName = $user->name;
@@ -380,8 +397,18 @@ class UserDirectoryController extends Controller
         $schoolId = $user->school_id;
 
         DB::transaction(function () use ($user, $currentUser, $userName, $userEmail, $schoolId) {
+            if ($currentUser->isSuperuser()) {
+                Classroom::where('homeroom_teacher_id', $user->id)->update(['homeroom_teacher_id' => null]);
+                StudentGroup::where('leader_id', $user->id)->update(['leader_id' => null]);
+                $user->studentReports()->delete();
+            }
+
             $user->profile()?->delete();
             $user->delete();
+
+            $logDetails = $currentUser->isSuperuser()
+                ? "Akun pengguna {$userName} ({$userEmail}) berhasil dihapus oleh Superuser. Penugasan terkait (wali kelas / kelompok / laporan) telah dikosongkan."
+                : "Akun tanpa riwayat {$userName} ({$userEmail}) berhasil dihapus.";
 
             AuditLog::create([
                 'school_id' => $schoolId,
@@ -389,7 +416,7 @@ class UserDirectoryController extends Controller
                 'actor_name' => $currentUser->name,
                 'actor_role' => $currentUser->role,
                 'action' => 'Penghapusan Akun Pengguna',
-                'details' => "Akun tanpa riwayat {$userName} ({$userEmail}) berhasil dihapus.",
+                'details' => $logDetails,
                 'ip_address' => request()->ip() ?? '127.0.0.1',
             ]);
         });
